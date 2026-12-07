@@ -1,4 +1,4 @@
-"""YSJ STUDIO v9.3 — DWG/DXF/PDF/Image to 3D Massing Engine (Rhino .3dm / SketchUp .obj / Revit 2027)."""
+"""YSJ STUDIO v9.3.1 — Whole-DWG/DXF Auto-Cluster Parser, Noise-Layer Filter & Material-Tagged 3D Massing."""
 
 from __future__ import annotations
 
@@ -11,9 +11,19 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
+NOISE_LAYER_KEYWORDS = (
+    "text", "txt", "dim", "hatch", "pat", "grid", "axis", "center", "cen",
+    "title", "border", "frame", "tb", "defpoints", "anno", "sym", "mark",
+    "furn", "equip", "plant", "tree", "note", "leader", "table", "도곽", "치수", "문자", "해치", "가구"
+)
+
+
+def _is_noise_layer(name: str) -> bool:
+    low = name.lower()
+    return any(k in low for k in NOISE_LAYER_KEYWORDS)
+
 
 def _parse_dxf_segments(dxf_path: Path) -> tuple[dict[str, int], list[tuple[str, float, float, float, float]]]:
-    """Zero-dependency ASCII DXF parser extracting LINE & LWPOLYLINE segments grouped by layer."""
     text = dxf_path.read_text(encoding="utf-8", errors="ignore")
     lines = [ln.strip() for ln in text.splitlines()]
     n = len(lines)
@@ -48,10 +58,9 @@ def _parse_dxf_segments(dxf_path: Path) -> tuple[dict[str, int], list[tuple[str,
                 elif c == "21":
                     y2 = float(v)
                 i += 2
-            if None not in (x1, y1, x2, y2):
-                if math.hypot(x2 - x1, y2 - y1) > 1.0:
-                    segments.append((layer, x1, y1, x2, y2))
-                    layer_counts[layer] = layer_counts.get(layer, 0) + 1
+            if None not in (x1, y1, x2, y2) and math.hypot(x2 - x1, y2 - y1) > 1.0:
+                segments.append((layer, x1, y1, x2, y2))
+                layer_counts[layer] = layer_counts.get(layer, 0) + 1
             continue
         if in_entities and code == "0" and val.upper() == "LWPOLYLINE":
             layer = "0"
@@ -89,13 +98,70 @@ def _parse_dxf_segments(dxf_path: Path) -> tuple[dict[str, int], list[tuple[str,
     return layer_counts, segments
 
 
+def _detect_drawing_clusters(segments: list[tuple[str, float, float, float, float]], gap_mm: float = 5500.0) -> list[dict]:
+    """Group 2D drawing regions inside a whole unsplit DWG/DXF using grid-cell BFS."""
+    if not segments:
+        return []
+    # Filter out obvious noise layers when clustering so titleblocks don't bridge separate drawings
+    clean = [s for s in segments if not _is_noise_layer(s[0])] or segments
+    cell = gap_mm
+    buckets: dict[tuple[int, int], list[int]] = {}
+    mids = []
+    for idx, (_, x1, y1, x2, y2) in enumerate(clean):
+        mx, my = (x1 + x2) * 0.5, (y1 + y2) * 0.5
+        mids.append((mx, my))
+        gx, gy = int(math.floor(mx / cell)), int(math.floor(my / cell))
+        buckets.setdefault((gx, gy), []).append(idx)
+
+    visited_cells: set[tuple[int, int]] = set()
+    clusters = []
+    for start_cell in list(buckets.keys()):
+        if start_cell in visited_cells:
+            continue
+        queue = [start_cell]
+        visited_cells.add(start_cell)
+        seg_indices: list[int] = []
+        while queue:
+            cx, cy = queue.pop(0)
+            seg_indices.extend(buckets.get((cx, cy), []))
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    nb = (cx + dx, cy + dy)
+                    if nb in buckets and nb not in visited_cells:
+                        visited_cells.add(nb)
+                        queue.append(nb)
+        if len(seg_indices) < 4:
+            continue
+        xs = [clean[i][1] for i in seg_indices] + [clean[i][3] for i in seg_indices]
+        ys = [clean[i][2] for i in seg_indices] + [clean[i][4] for i in seg_indices]
+        min_x, max_x = min(xs), max(xs)
+        min_y, max_y = min(ys), max(ys)
+        w_m = round((max_x - min_x) / 1000.0, 1)
+        h_m = round((max_y - min_y) / 1000.0, 1)
+        clusters.append({
+            "id": f"C{len(clusters) + 1}",
+            "min_x": round(min_x, 1),
+            "max_x": round(max_x, 1),
+            "min_y": round(min_y, 1),
+            "max_y": round(max_y, 1),
+            "width_m": w_m,
+            "height_m": h_m,
+            "count": len(seg_indices),
+        })
+    clusters.sort(key=lambda c: -c["count"])
+    for idx, c in enumerate(clusters, 1):
+        c["id"] = f"R{idx}"
+        c["label"] = f"영역 #{idx} ({c['width_m']}m × {c['height_m']}m · {c['count']}개 선분)"
+    return clusters[:12]
+
+
 def _convert_dwg_to_dxf_via_acad(dwg_path: Path, out_dxf: Path) -> bool:
     try:
         import win32com.client  # type: ignore
         acad = win32com.client.Dispatch("AutoCAD.Application")
         doc = acad.Documents.Open(str(dwg_path))
         try:
-            doc.SaveAs(str(out_dxf), 61)  # ac2018_dxf = 61
+            doc.SaveAs(str(out_dxf), 61)
         finally:
             doc.Close(False)
         return out_dxf.exists()
@@ -104,7 +170,6 @@ def _convert_dwg_to_dxf_via_acad(dwg_path: Path, out_dxf: Path) -> bool:
 
 
 def inspect_uploaded_plan(project_dir: Path, filename: str, data_url: str) -> dict:
-    """Save uploaded DWG/DXF/PDF/Image into project and inspect layers/metadata."""
     cad_dir = project_dir / "02_cad" / "02_cad_final"
     cad_dir.mkdir(parents=True, exist_ok=True)
     safe_name = Path(filename).name.replace(" ", "_")
@@ -119,14 +184,16 @@ def inspect_uploaded_plan(project_dir: Path, filename: str, data_url: str) -> di
         ok_conv = _convert_dwg_to_dxf_via_acad(dst, dxf_out)
         if ok_conv:
             layers, segs = _parse_dxf_segments(dxf_out)
+            clusters = _detect_drawing_clusters(segs)
             return {
                 "ok": True,
                 "kind": "dxf",
                 "saved_path": str(dst),
                 "work_file": dxf_out.name,
-                "layers": [{"name": k, "count": v} for k, v in sorted(layers.items(), key=lambda x: -x[1])],
+                "layers": [{"name": k, "count": v, "noise": _is_noise_layer(k)} for k, v in sorted(layers.items(), key=lambda x: -x[1])],
+                "clusters": clusters,
                 "segment_count": len(segs),
-                "note": f"AutoCAD 2026으로 DWG→DXF 자동 변환 완료 ({len(layers)}개 레이어, {len(segs)}개 선분)",
+                "note": f"원본 DWG→DXF 자동 변환 완료 ({len(clusters)}개 도면 영역 · {len(layers)}개 레이어 자동 분류)",
             }
         return {
             "ok": True,
@@ -134,23 +201,25 @@ def inspect_uploaded_plan(project_dir: Path, filename: str, data_url: str) -> di
             "saved_path": str(dst),
             "work_file": dst.name,
             "layers": [],
+            "clusters": [],
             "segment_count": 0,
-            "note": "DWG 저장 완료. AutoCAD에서 '다른 이름으로 저장 → DXF'로 저장 후 올리시면 레이어별 100% 자동 3D 압출이 가능합니다.",
+            "note": "DWG 저장 완료. AutoCAD가 연결되지 않은 경우 AutoCAD에서 '다른 이름으로 저장 → DXF'로 통째로 저장해 올리시면 자동 영역 분리가 작동합니다.",
         }
 
     if ext == ".dxf":
         layers, segs = _parse_dxf_segments(dst)
+        clusters = _detect_drawing_clusters(segs)
         return {
             "ok": True,
             "kind": "dxf",
             "saved_path": str(dst),
             "work_file": dst.name,
-            "layers": [{"name": k, "count": v} for k, v in sorted(layers.items(), key=lambda x: -x[1])],
+            "layers": [{"name": k, "count": v, "noise": _is_noise_layer(k)} for k, v in sorted(layers.items(), key=lambda x: -x[1])],
+            "clusters": clusters,
             "segment_count": len(segs),
-            "note": f"DXF 파싱 완료: {len(layers)}개 레이어 · 총 {len(segs)}개 벽/선분 감지",
+            "note": f"원본 DXF 자동 분석 완료: {len(clusters)}개 도면 영역 · {len(layers)}개 레이어 ({len(segs)}개 선분)",
         }
 
-    # PDF or Image reference (copy also to 04_render/ for easy visualization/AI reference)
     rdir = project_dir / "04_render"
     rdir.mkdir(parents=True, exist_ok=True)
     if ext in {".png", ".jpg", ".jpeg", ".webp"}:
@@ -161,32 +230,36 @@ def inspect_uploaded_plan(project_dir: Path, filename: str, data_url: str) -> di
         "saved_path": str(dst),
         "work_file": dst.name,
         "layers": [],
+        "clusters": [],
         "segment_count": 0,
-        "note": f"참조 도면({ext.upper()}) 저장 완료 — Rhino/SketchUp 트레이싱 배경 또는 시각화·다이어그램 기준 이미지로 바로 사용할 수 있습니다.",
+        "note": f"참조 도면({ext.upper()}) 저장 완료 — 시각화·AI 참조용으로 바로 사용 가능합니다.",
     }
 
 
-def _write_extruded_obj(segments: list[tuple[str, float, float, float, float]], total_h_mm: float, wall_t_mm: float, out_obj: Path) -> int:
-    """Write a clean 3D OBJ mesh (meters) extruding every 2D DXF segment into a 3D wall box."""
+def _write_extruded_obj(
+    segments: list[tuple[str, float, float, float, float]],
+    total_h_mm: float,
+    wall_t_mm: float,
+    out_obj: Path,
+    material_name: str = "EXT_FINISH",
+) -> int:
     verts: list[str] = []
     faces: list[str] = []
     v_idx = 1
     half_t = wall_t_mm / 2.0
-    scale = 0.001  # mm -> m
+    scale = 0.001
 
-    for _, x1, y1, x2, y2 in segments[:1200]:
+    mat_tag = material_name.replace(" ", "_") or "EXT_FINISH"
+    faces.append(f"g {mat_tag}")
+    faces.append(f"usemtl {mat_tag}")
+
+    for _, x1, y1, x2, y2 in segments[:1500]:
         dx, dy = x2 - x1, y2 - y1
         length = math.hypot(dx, dy)
         if length < 10.0:
             continue
         nx, ny = (-dy / length) * half_t, (dx / length) * half_t
-        pts_2d = [
-            (x1 + nx, y1 + ny),
-            (x2 + nx, y2 + ny),
-            (x2 - nx, y2 - ny),
-            (x1 - nx, y1 - ny),
-        ]
-        # 4 bottom + 4 top vertices
+        pts_2d = [(x1 + nx, y1 + ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny), (x1 - nx, y1 - ny)]
         for px, py in pts_2d:
             verts.append(f"v {px * scale:.4f} {py * scale:.4f} 0.0000")
         for px, py in pts_2d:
@@ -202,8 +275,8 @@ def _write_extruded_obj(segments: list[tuple[str, float, float, float, float]], 
         ])
         v_idx += 8
 
-    out_obj.write_text("# YSJ STUDIO v9.3 Auto-Extruded 3D Mass (Meters)\n" + "\n".join(verts) + "\n" + "\n".join(faces) + "\n", encoding="utf-8")
-    return len(faces) // 5
+    out_obj.write_text("# YSJ STUDIO v9.3.1 Auto-Extruded 3D Mass (Meters)\n" + "\n".join(verts) + "\n" + "\n".join(faces) + "\n", encoding="utf-8")
+    return (len(faces) - 2) // 5
 
 
 def build_3d_from_plan(
@@ -213,12 +286,20 @@ def build_3d_from_plan(
     floor_height_mm: float = 3300.0,
     num_floors: int = 3,
     target_app: str = "rhino",
+    selected_bboxes: list[dict] | None = None,
+    exterior_material: str = "",
 ) -> dict:
-    """Extrude selected DXF layers into 3D Rhino (.3dm + .obj), SketchUp (.obj), or Revit 2027 live walls."""
     cad_dir = project_dir / "02_cad" / "02_cad_final"
     src = cad_dir / work_file
     if not src.exists():
         return {"ok": False, "error": f"업로드된 파일을 찾을 수 없습니다: {work_file}"}
+
+    # Save chosen exterior material into project_spec.json so D5 / diagrams / renders inherit it
+    if exterior_material.strip():
+        spec_p = project_dir / "project_spec.json"
+        spec = json.loads(spec_p.read_text(encoding="utf-8")) if spec_p.exists() else {}
+        spec.setdefault("design", {})["exterior_material"] = exterior_material.strip()
+        spec_p.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
 
     model_dir = project_dir / "06_model"
     model_dir.mkdir(parents=True, exist_ok=True)
@@ -226,46 +307,60 @@ def build_3d_from_plan(
     ext = src.suffix.lower()
 
     if ext != ".dxf":
-        # Non-DXF reference launch helper
         return {
             "ok": True,
             "target_app": target_app,
             "output_files": [str(src)],
-            "message": f"참조 파일({src.name}) 준비 완료 — {target_app.upper()}에서 배경 도면으로 불러오거나 [🎨 시각화 · 패널] 탭에서 바로 투시도·다이어그램 제작에 활용하세요.",
+            "message": f"참조 파일({src.name}) & 외장 마감재({exterior_material or '기본'}) 저장 완료.",
         }
 
     _, all_segs = _parse_dxf_segments(src)
+    segs = all_segs
     if selected_layers:
         sel_set = set(selected_layers)
-        segs = [s for s in all_segs if s[0] in sel_set]
+        segs = [s for s in segs if s[0] in sel_set]
     else:
-        segs = all_segs
+        segs = [s for s in segs if not _is_noise_layer(s[0])]
+
+    # Filter by selected drawing region(s) if user checked specific clusters in a whole unsplit DWG/DXF
+    if selected_bboxes:
+        filtered = []
+        for s in segs:
+            mx, my = (s[1] + s[3]) * 0.5, (s[2] + s[4]) * 0.5
+            for bb in selected_bboxes:
+                if (bb["min_x"] - 500) <= mx <= (bb["max_x"] + 500) and (bb["min_y"] - 500) <= my <= (bb["max_y"] + 500):
+                    filtered.append(s)
+                    break
+        segs = filtered
 
     if not segs:
-        return {"ok": False, "error": "선택한 레이어에 3D로 압출할 선분이 없습니다."}
+        return {"ok": False, "error": "선택한 영역/레이어에 3D로 압출할 선분이 없습니다."}
 
-    # Normalize coordinates near origin (0,0) so Rhino/Revit/SketchUp never place mass 50km away
     min_x = min(min(s[1], s[3]) for s in segs)
     min_y = min(min(s[2], s[4]) for s in segs)
     norm_segs = [(s[0], s[1] - min_x, s[2] - min_y, s[3] - min_x, s[4] - min_y) for s in segs]
 
     obj_path = model_dir / f"{src.stem}_3d_mass.obj"
-    wall_cnt = _write_extruded_obj(norm_segs, total_h_mm, 200.0, obj_path)
+    wall_cnt = _write_extruded_obj(norm_segs, total_h_mm, 200.0, obj_path, exterior_material or "EXT_FINISH")
     out_files = [str(obj_path)]
 
     if target_app == "rhino":
-        # Try rhino3dm native .3dm export as well
         dm_path = model_dir / f"{src.stem}_3d_mass.3dm"
         dm_ok = False
         try:
             import rhino3dm  # type: ignore
             model = rhino3dm.File3dm()
             model.Settings.ModelUnitSystem = rhino3dm.UnitSystem.Millimeters
-            for _, x1, y1, x2, y2 in norm_segs[:600]:
+            layer = rhino3dm.Layer()
+            layer.Name = f"EXT_{exterior_material[:24] or 'WALL'}"
+            l_idx = model.Layers.Add(layer)
+            attr = rhino3dm.ObjectAttributes()
+            attr.LayerIndex = l_idx
+            for _, x1, y1, x2, y2 in norm_segs[:800]:
                 crv = rhino3dm.LineCurve(rhino3dm.Point3d(x1, y1, 0), rhino3dm.Point3d(x2, y2, 0))
                 ext_srf = rhino3dm.Extrusion.Create(crv, total_h_mm, False)
                 if ext_srf:
-                    model.Objects.AddExtrusion(ext_srf)
+                    model.Objects.AddExtrusion(ext_srf, attr)
             model.Write(str(dm_path), 7)
             out_files.insert(0, str(dm_path))
             dm_ok = True
@@ -281,7 +376,7 @@ def build_3d_from_plan(
             "target_app": "rhino",
             "wall_count": wall_cnt,
             "output_files": out_files,
-            "message": f"✓ Rhino 3D 매스 생성 완료 ({wall_cnt}개 벽체 · 높이 {total_h_mm/1000:.1f}m) → {out_files[0]}",
+            "message": f"✓ Rhino 3D 매스 생성 완료 ({wall_cnt}개 벽체 · 높이 {total_h_mm/1000:.1f}m · 마감: {exterior_material or '기본'}) → {out_files[0]}",
         }
 
     if target_app == "sketchup":
@@ -302,14 +397,13 @@ def build_3d_from_plan(
             "target_app": "sketchup",
             "wall_count": wall_cnt,
             "output_files": out_files,
-            "message": f"✓ SketchUp 임포트용 3D OBJ 생성 완료 ({wall_cnt}개 벽체 · 높이 {total_h_mm/1000:.1f}m) → SketchUp [파일 → 가져오기]로 {obj_path.name}을 불러오세요.",
+            "message": f"✓ SketchUp 임포트용 3D OBJ 생성 완료 ({wall_cnt}개 벽체 · 마감그룹 태그 포함) → SketchUp에서 {obj_path.name} 가져오기!",
         }
 
-    # Target: Revit 2027 live via pyRevit Routes
     revit_dir = project_dir / "03_revit"
     revit_dir.mkdir(parents=True, exist_ok=True)
-    seg_json = json.dumps([[round(s[1], 1), round(s[2], 1), round(s[3], 1), round(s[4], 1)] for s in norm_segs[:250]])
-    py_code = f'''# YSJ STUDIO v9.3 — Auto-Build Revit 2027 Walls from DXF Plan
+    seg_json = json.dumps([[round(s[1], 1), round(s[2], 1), round(s[3], 1), round(s[4], 1)] for s in norm_segs[:300]])
+    py_code = f'''# YSJ STUDIO v9.3.1 — Auto-Build Revit 2027 Walls from Whole DWG/DXF
 import clr, json
 clr.AddReference("RevitAPI")
 from Autodesk.Revit.DB import XYZ, Line, Wall, Level, FilteredElementCollector
@@ -350,5 +444,5 @@ print("YSJ_DXF_WALLS_CREATED:", created)
         "wall_count": wall_cnt,
         "live": live_ok,
         "output_files": out_files,
-        "message": f"✓ Revit 2027 벽체 변환 완료 ({wall_cnt}개 선분 · Live={live_ok}) → 스크립트: {script_path.name}",
+        "message": f"✓ Revit 2027 벽체 변환 완료 ({wall_cnt}개 선분 · Live={live_ok} · 마감: {exterior_material or '기본'})",
     }

@@ -1530,7 +1530,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <div class="brand">
     <div class="brand-dot"></div>
     <h1>YSJ STUDIO</h1>
-    <span>v9.3 · CAD→3D & Clean UI</span>
+    <span>v9.4 · Project Data Editor</span>
   </div>
   <nav class="ws-tabs" aria-label="워크스페이스 전환">
     <button class="ws-tab" data-ws="plan" onclick="switchWorkspace('plan')">📐 기획 · 제안</button>
@@ -1590,6 +1590,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
         <button class="mini" style="flex:1;" onclick="runSnapshot()">스냅샷 백업(ZIP)</button>
       </div>
       <div style="display:flex;gap:6px;margin-top:6px;">
+        <button class="mini" onclick="openProjDataModal()" title="프로젝트명·대지주소·용도지역·면적·건폐율·용적률 직접 수정">✏ 데이터 수정</button>
         <button class="mini primary" style="flex:1;" onclick="runAction('publish-portfolio')">🚀 포트폴리오 발행</button>
         <button class="mini" onclick="runAction('open-portfolio-folder')" title="C:\revit-ai\portfolio 열기">배포 폴더</button>
       </div>
@@ -2146,6 +2147,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
               <option value="3">3연작</option>
               <option value="4">4연작</option>
             </select>
+            <button class="mini" onclick="openProjDataModal()" title="패널 PROJECT DATA(주소·용도지역·면적·건폐율·용적률) 수정">✏ 데이터 수정</button>
             <button class="mini primary" onclick="runExhibitionPanel()">⚡ 벡터 SVG 패널 생성</button>
           </div>
         </div>
@@ -3756,6 +3758,7 @@ function switchSiteSvg(kind) {
 }
 
 let cad3dWorkFile = '';
+let cad3dClusters = [];
 function openCad3dModal() { document.getElementById('cad3dModal').classList.add('open'); }
 function closeCad3dModal() { document.getElementById('cad3dModal').classList.remove('open'); }
 function handleCad3dFile(file) {
@@ -3773,13 +3776,22 @@ function handleCad3dFile(file) {
     cad3dWorkFile = res.work_file || file.name;
     document.getElementById('cad3dFileStatus').textContent = '✓ ' + cad3dWorkFile;
     document.getElementById('cad3dLog').textContent = res.note || '분석 완료';
+    cad3dClusters = res.clusters || [];
+    const cbox = document.getElementById('cad3dClusterBox');
+    if (cad3dClusters.length) {
+      cbox.style.display = 'block';
+      cbox.innerHTML = '<div style="font-weight:700;margin-bottom:5px;color:var(--accent);">자동 분리된 도면 영역 (WBLOCK 없이 원하는 평면만 체크):</div>' +
+        cad3dClusters.map((c, idx) => `<label style="display:block;margin:3px 0;cursor:pointer;"><input type="checkbox" class="cad3d-cchk" value="${idx}" ${idx===0?'checked':''}/> ${c.label}</label>`).join('');
+    } else {
+      cbox.style.display = 'none';
+    }
     const lbox = document.getElementById('cad3dLayerBox');
     if (res.layers && res.layers.length) {
       lbox.style.display = 'block';
-      lbox.innerHTML = '<div style="font-weight:700;margin-bottom:5px;color:var(--muted);">압출할 벽체·기둥 레이어 선택:</div>' +
+      lbox.innerHTML = '<div style="font-weight:700;margin-bottom:5px;color:var(--muted);">구조·벽체 레이어 (치수·문자·해치 자동 제외됨):</div>' +
         res.layers.map(l => {
-          const autoChk = /wall|벽|col|기둥|stru|0/i.test(l.name) ? 'checked' : '';
-          return `<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;cursor:pointer;"><input type="checkbox" class="cad3d-lchk" value="${l.name}" ${autoChk}/> ${l.name} (${l.count})</label>`;
+          const autoChk = !l.noise ? 'checked' : '';
+          return `<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;cursor:pointer;${l.noise?'opacity:0.55;':''}"><input type="checkbox" class="cad3d-lchk" value="${l.name}" ${autoChk}/> ${l.name} (${l.count})</label>`;
         }).join('');
     } else {
       lbox.style.display = 'none';
@@ -3796,7 +3808,9 @@ async function runCadTo3dBuild() {
   const num_floors = Number(document.getElementById('cad3dFloors').value) || 3;
   const target_app = document.getElementById('cad3dTargetApp').value;
   document.getElementById('cad3dLog').textContent = '⏳ 3D 매스 압출 및 대상 프로그램 실행 중...';
-  const res = await api('/api/studio/plan-to-3d', { project_path: p.path, work_file: cad3dWorkFile, selected_layers: layers, floor_height_mm, num_floors, target_app });
+  const bboxes = Array.from(document.querySelectorAll('.cad3d-cchk:checked')).map(el => cad3dClusters[Number(el.value)]).filter(Boolean);
+  const exterior_material = (document.getElementById('cad3dExtMat')?.value || '').trim();
+  const res = await api('/api/studio/plan-to-3d', { project_path: p.path, work_file: cad3dWorkFile, selected_layers: layers, floor_height_mm, num_floors, target_app, selected_bboxes: bboxes, exterior_material });
   if (res && res.ok) {
     document.getElementById('cad3dLog').textContent = res.message || '완료';
     showToast(res.message || '✓ 3D 모델 생성 완료!', 'ok');
@@ -3811,6 +3825,51 @@ async function openManualModal() {
   if (res && res.content) document.getElementById('manualBody').textContent = res.content;
 }
 function closeManualModal() { document.getElementById('manualModal').classList.remove('open'); }
+
+async function openProjDataModal() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) { alert('먼저 좌측에서 프로젝트를 선택해 주세요.'); return; }
+  const res = await api('/api/studio/project-data-get', { project_path: p.path });
+  if (res && res.ok) {
+    document.getElementById('pdNameIn').value = res.display_name_ko || '';
+    document.getElementById('pdAddrIn').value = res.address_ko || '';
+    document.getElementById('pdZoningIn').value = res.zoning_ko || '';
+    document.getElementById('pdFloorsIn').value = res.target_floors || '';
+    document.getElementById('pdSiteAreaIn').value = res.site_area_m2 ?? '';
+    document.getElementById('pdGfaIn').value = res.total_gfa_m2 ?? '';
+    document.getElementById('pdBcrIn').value = res.bcr_pct ?? '';
+    document.getElementById('pdMaxBcrIn').value = res.max_bcr_pct ?? '';
+    document.getElementById('pdFarIn').value = res.far_pct ?? '';
+    document.getElementById('pdMaxFarIn').value = res.max_far_pct ?? '';
+  }
+  document.getElementById('projDataModal').classList.add('open');
+}
+function closeProjDataModal() { document.getElementById('projDataModal').classList.remove('open'); }
+async function saveProjDataModal() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  const payload = {
+    project_path: p.path,
+    display_name_ko: document.getElementById('pdNameIn').value.trim(),
+    address_ko: document.getElementById('pdAddrIn').value.trim(),
+    zoning_ko: document.getElementById('pdZoningIn').value.trim(),
+    target_floors: document.getElementById('pdFloorsIn').value.trim(),
+    site_area_m2: document.getElementById('pdSiteAreaIn').value,
+    total_gfa_m2: document.getElementById('pdGfaIn').value,
+    bcr_pct: document.getElementById('pdBcrIn').value,
+    max_bcr_pct: document.getElementById('pdMaxBcrIn').value,
+    far_pct: document.getElementById('pdFarIn').value,
+    max_far_pct: document.getElementById('pdMaxFarIn').value,
+  };
+  const res = await api('/api/studio/project-data-save', payload);
+  if (res && res.ok) {
+    closeProjDataModal();
+    showToast('✓ 프로젝트 데이터 저장 완료! 패널·제안서·포폴에 즉시 반영됩니다.', 'ok');
+    await refreshAll();
+  } else {
+    alert((res && res.error) || '저장 실패');
+  }
+}
 
 window.addEventListener('DOMContentLoaded', () => {
   loadMilestones();
@@ -3909,7 +3968,12 @@ window.addEventListener('DOMContentLoaded', () => {
       <span id="cad3dFileStatus" style="font-size:11.5px;color:var(--ink);">도면 파일 선택 (.dxf, .dwg, .pdf, .png, .jpg)</span>
       <label class="mini primary" style="margin:0;cursor:pointer;">파일 선택<input type="file" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg" style="display:none;" onchange="handleCad3dFile(this.files[0])"/></label>
     </div>
-    <div id="cad3dLayerBox" style="max-height:130px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:10px;display:none;font-size:11.5px;"></div>
+    <div id="cad3dClusterBox" style="max-height:110px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:8px;display:none;font-size:11.5px;"></div>
+    <div id="cad3dLayerBox" style="max-height:110px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:10px;display:none;font-size:11.5px;"></div>
+    <div style="margin-bottom:10px;">
+      <label>확정 외장 마감 재료 (3D 재질 레이어 · 시각화/투시도 자동 연동)</label>
+      <input id="cad3dExtMat" placeholder="예: 적고벽돌 + 차콜 징크 + 로이복층유리 (또는 송판노출콘크리트 + 목재루버)" />
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
       <div><label>기준 층고 (mm)</label><input id="cad3dFloorH" type="number" value="3300" min="2000" max="8000"/></div>
       <div><label>압출 층수</label><input id="cad3dFloors" type="number" value="3" min="1" max="30"/></div>
@@ -3936,6 +4000,32 @@ window.addEventListener('DOMContentLoaded', () => {
       <button class="mini" onclick="closeManualModal()">닫기</button>
     </div>
     <pre id="manualBody" style="flex:1;overflow:auto;white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.65;background:var(--surface);padding:14px;border-radius:8px;border:1px solid var(--border);margin:0;">불러오는 중...</pre>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="projDataModal" onclick="if(event.target===this)closeProjDataModal()">
+  <div class="modal-box" style="max-width:520px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:14px;">✏ 프로젝트 데이터 직접 수정 (패널 · 제안서 · 포폴 동기화)</strong>
+      <button class="mini" onclick="closeProjDataModal()">닫기</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <div style="grid-column:1/-1;"><label>프로젝트명</label><input id="pdNameIn" placeholder="예: 소로지구 마을회관" /></div>
+      <div style="grid-column:1/-1;"><label>대지 주소 (Site)</label><input id="pdAddrIn" placeholder="예: 충청북도 옥천군 ... 소로리 142-19" /></div>
+      <div><label>용도지역 (Zoning)</label><input id="pdZoningIn" placeholder="예: 계획관리지역 / 제2종일반주거지역" /></div>
+      <div><label>규모 / 층수</label><input id="pdFloorsIn" placeholder="예: 지상 1층" /></div>
+      <div><label>대지면적 (㎡)</label><input id="pdSiteAreaIn" type="number" step="0.1" /></div>
+      <div><label>계획 연면적 (㎡)</label><input id="pdGfaIn" type="number" step="0.1" /></div>
+      <div><label>계획 건폐율 (%)</label><input id="pdBcrIn" type="number" step="0.1" /></div>
+      <div><label>법정 건폐율 상한 (%)</label><input id="pdMaxBcrIn" type="number" step="0.1" /></div>
+      <div><label>계획 용적률 (%)</label><input id="pdFarIn" type="number" step="0.1" /></div>
+      <div><label>법정 용적률 상한 (%)</label><input id="pdMaxFarIn" type="number" step="0.1" /></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:6px;">
+      <button class="mini" onclick="closeProjDataModal()">취소</button>
+      <button class="mini primary" onclick="saveProjDataModal()">💾 저장 &amp; 전체 반영</button>
+    </div>
   </div>
 </div>
 
@@ -4128,6 +4218,77 @@ class StudioHandler(BaseHTTPRequestHandler):
             self._send_json(v8_tools.generate_exhibition_panel(pdir, size, count) if pdir.exists() else {"ok": False, "error": "프로젝트 경로 없음"})
             return
 
+        if p == "/api/studio/project-data-get":
+            pdir = Path(data.get("project_path", ""))
+            if not pdir.exists():
+                self._send_json({"ok": False, "error": "프로젝트 경로 없음"}, 400)
+                return
+            sp_p = pdir / "project_spec.json"
+            rg_p = pdir / "01_site" / "reg_summary.json"
+            sp = json.loads(sp_p.read_text(encoding="utf-8")) if sp_p.exists() else {}
+            rg = json.loads(rg_p.read_text(encoding="utf-8")) if rg_p.exists() else {}
+            self._send_json({
+                "ok": True,
+                "display_name_ko": sp.get("display_name_ko") or sp.get("project_name_ko") or pdir.name,
+                "address_ko": sp.get("site", {}).get("address_ko") or sp.get("site", {}).get("address") or "",
+                "zoning_ko": sp.get("site", {}).get("zoning_ko") or rg.get("zoning") or "",
+                "target_floors": sp.get("program", {}).get("target_floors") or "",
+                "site_area_m2": sp.get("site", {}).get("area_m2") or rg.get("site_area_m2") or "",
+                "total_gfa_m2": rg.get("total_gfa_m2") or sp.get("program", {}).get("target_gfa_m2") or "",
+                "bcr_pct": rg.get("bcr_pct") if rg.get("bcr_pct") is not None else "",
+                "max_bcr_pct": rg.get("max_bcr_pct") or sp.get("regulations", {}).get("max_bcr_pct") or "",
+                "far_pct": rg.get("far_pct") if rg.get("far_pct") is not None else "",
+                "max_far_pct": rg.get("max_far_pct") or sp.get("regulations", {}).get("max_far_pct") or "",
+            })
+            return
+
+        if p == "/api/studio/project-data-save":
+            pdir = Path(data.get("project_path", ""))
+            if not pdir.exists():
+                self._send_json({"ok": False, "error": "프로젝트 경로 없음"}, 400)
+                return
+            sp_p = pdir / "project_spec.json"
+            rg_p = pdir / "01_site" / "reg_summary.json"
+            rg_p.parent.mkdir(parents=True, exist_ok=True)
+            sp = json.loads(sp_p.read_text(encoding="utf-8")) if sp_p.exists() else {}
+            rg = json.loads(rg_p.read_text(encoding="utf-8")) if rg_p.exists() else {}
+
+            def _num(val):
+                try:
+                    return float(val) if str(val).strip() != "" else None
+                except Exception:
+                    return None
+
+            if data.get("display_name_ko"):
+                sp["display_name_ko"] = data["display_name_ko"]
+            sp.setdefault("site", {})
+            if data.get("address_ko") is not None:
+                sp["site"]["address_ko"] = data["address_ko"]
+            if data.get("zoning_ko") is not None:
+                sp["site"]["zoning_ko"] = data["zoning_ko"]
+                rg["zoning"] = data["zoning_ko"]
+            if _num(data.get("site_area_m2")) is not None:
+                sp["site"]["area_m2"] = _num(data["site_area_m2"])
+                rg["site_area_m2"] = _num(data["site_area_m2"])
+            sp.setdefault("program", {})
+            if data.get("target_floors") is not None:
+                sp["program"]["target_floors"] = data["target_floors"]
+            if _num(data.get("total_gfa_m2")) is not None:
+                sp["program"]["target_gfa_m2"] = _num(data["total_gfa_m2"])
+                rg["total_gfa_m2"] = _num(data["total_gfa_m2"])
+            sp.setdefault("regulations", {})
+            for k in ("bcr_pct", "max_bcr_pct", "far_pct", "max_far_pct"):
+                nv = _num(data.get(k))
+                if nv is not None:
+                    rg[k] = nv
+                    if k.startswith("max_"):
+                        sp["regulations"][k] = nv
+
+            sp_p.write_text(json.dumps(sp, ensure_ascii=False, indent=2), encoding="utf-8")
+            rg_p.write_text(json.dumps(rg, ensure_ascii=False, indent=2), encoding="utf-8")
+            self._send_json({"ok": True})
+            return
+
         if p == "/api/studio/plan-inspect":
             pdir = Path(data.get("project_path", ""))
             self._send_json(cad23d.inspect_uploaded_plan(pdir, data.get("filename", "plan.dxf"), data.get("data_url", "")) if pdir.exists() else {"ok": False, "error": "프로젝트 경로 없음"})
@@ -4135,7 +4296,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
         if p == "/api/studio/plan-to-3d":
             pdir = Path(data.get("project_path", ""))
-            self._send_json(cad23d.build_3d_from_plan(pdir, data.get("work_file", ""), data.get("selected_layers") or [], float(data.get("floor_height_mm", 3300)), int(data.get("num_floors", 3)), data.get("target_app", "rhino")) if pdir.exists() else {"ok": False, "error": "프로젝트 경로 없음"})
+            self._send_json(cad23d.build_3d_from_plan(pdir, data.get("work_file", ""), data.get("selected_layers") or [], float(data.get("floor_height_mm", 3300)), int(data.get("num_floors", 3)), data.get("target_app", "rhino"), data.get("selected_bboxes") or None, data.get("exterior_material", "")) if pdir.exists() else {"ok": False, "error": "프로젝트 경로 없음"})
             return
 
         if p == "/api/studio/solar-envelope":
