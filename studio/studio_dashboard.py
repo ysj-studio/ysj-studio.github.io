@@ -1490,6 +1490,20 @@ HTML_PAGE = r"""<!DOCTYPE html>
   details.ui-fold summary { cursor: pointer; font-size: 11.5px; font-weight: 700; color: var(--ink); list-style: none; display: flex; align-items: center; justify-content: space-between; user-select: none; }
   details.ui-fold summary::-webkit-details-marker { display: none; }
   details.ui-fold[open] summary { margin-bottom: 9px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  #jarvisBoot { position: fixed; inset: 0; z-index: 99999; background: radial-gradient(circle at 50% 48%, #18181F 0%, #070709 72%); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #F4F4F5; transition: opacity 0.65s cubic-bezier(0.22,1,0.36,1), transform 0.65s ease; }
+  #jarvisBoot.fade-out { opacity: 0; transform: scale(1.03); pointer-events: none; }
+  .j-grid-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(224,138,60,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(224,138,60,0.06) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(circle at center, black 35%, transparent 78%); pointer-events: none; }
+  .j-core { position: relative; width: 170px; height: 170px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
+  .j-ring1 { position: absolute; inset: 0; border-radius: 50%; border: 1.5px dashed rgba(224,138,60,0.55); animation: jSpin 10s linear infinite; }
+  .j-ring2 { position: absolute; inset: 14px; border-radius: 50%; border: 2px solid transparent; border-top-color: #E08A3C; border-right-color: rgba(224,138,60,0.35); animation: jSpinRev 3.2s linear infinite; }
+  .j-ring3 { position: absolute; inset: 30px; border-radius: 50%; border: 1px solid rgba(56,189,248,0.45); box-shadow: 0 0 28px rgba(224,138,60,0.22); }
+  .j-logo { font-size: 26px; font-weight: 800; letter-spacing: 0.22em; color: #FFFFFF; text-shadow: 0 0 18px rgba(224,138,60,0.55); padding-left: 0.22em; }
+  .j-sub { font-size: 11px; letter-spacing: 0.34em; color: #E08A3C; font-weight: 700; margin-bottom: 16px; text-transform: uppercase; }
+  .j-status { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11.5px; color: #A1A1AA; min-height: 20px; letter-spacing: 0.04em; }
+  .j-bar-wrap { width: 280px; height: 2px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .j-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #E08A3C, #38BDF8); transition: width 0.35s ease; }
+  @keyframes jSpin { to { transform: rotate(360deg); } }
+  @keyframes jSpinRev { to { transform: rotate(-360deg); } }
   .step-strip { max-width: 1760px; margin: 0 auto; padding: 8px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .step-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: 11.5px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.15s; }
   .step-chip:hover { border-color: var(--accent); color: var(--ink); }
@@ -1526,11 +1540,24 @@ HTML_PAGE = r"""<!DOCTYPE html>
 </style>
 </head>
 <body>
+<div id="jarvisBoot" onclick="skipJarvisBoot()" title="클릭하면 바로 시작합니다">
+  <div class="j-grid-bg"></div>
+  <div class="j-core">
+    <div class="j-ring1"></div>
+    <div class="j-ring2"></div>
+    <div class="j-ring3"></div>
+    <div class="j-logo">YSJ</div>
+  </div>
+  <div class="j-sub">YSJ STUDIO · ARCHITECTURAL OS v9.5</div>
+  <div class="j-status" id="jBootMsg">INITIALIZING COMPUTATIONAL BIM KERNEL...</div>
+  <div class="j-bar-wrap"><div class="j-bar-fill" id="jBootBar"></div></div>
+</div>
+
 <header>
   <div class="brand">
     <div class="brand-dot"></div>
     <h1>YSJ STUDIO</h1>
-    <span>v9.4 · Project Data Editor</span>
+    <span>v9.6 · Live Profile Editor</span>
   </div>
   <nav class="ws-tabs" aria-label="워크스페이스 전환">
     <button class="ws-tab" data-ws="plan" onclick="switchWorkspace('plan')">📐 기획 · 제안</button>
@@ -3871,6 +3898,37 @@ async function saveProjDataModal() {
   }
 }
 
+let jarvisTimer = null;
+function skipJarvisBoot() {
+  const el = document.getElementById('jarvisBoot');
+  if (!el || el.classList.contains('fade-out')) return;
+  el.classList.add('fade-out');
+  setTimeout(() => el.remove(), 700);
+}
+(function runJarvisBoot() {
+  const steps = [
+    [22, 'CONNECTING NATIONAL LAW API & BIM ENGINE...'],
+    [54, 'SYNCING REVIT 2027 · AUTOCAD 2026 · RHINO 7...'],
+    [84, 'LOADING PORTFOLIO & STYLE DNA VAULT...'],
+    [100, 'SYSTEM ONLINE — WELCOME BACK, YSJ.']
+  ];
+  let idx = 0;
+  function tick() {
+    const bar = document.getElementById('jBootBar');
+    const msg = document.getElementById('jBootMsg');
+    if (!bar || !msg) return;
+    if (idx < steps.length) {
+      bar.style.width = steps[idx][0] + '%';
+      msg.textContent = steps[idx][1];
+      idx++;
+      jarvisTimer = setTimeout(tick, 480);
+    } else {
+      jarvisTimer = setTimeout(skipJarvisBoot, 450);
+    }
+  }
+  setTimeout(tick, 120);
+})();
+
 window.addEventListener('DOMContentLoaded', () => {
   loadMilestones();
   const savedTab = localStorage.getItem('ysj_ws_tab') || 'bim';
@@ -4307,6 +4365,24 @@ class StudioHandler(BaseHTTPRequestHandler):
         if p == "/api/studio/material-board":
             pdir = Path(data.get("project_path", ""))
             self._send_json(v9_addons.generate_material_board(pdir, data.get("palette_key", "concrete_wood")) if pdir.exists() else {"ok": False, "error": "프로젝트 경로 없음"})
+            return
+
+        if p == "/api/portfolio-profile":
+            prof = data.get("profile")
+            if not isinstance(prof, dict):
+                self._send_json({"ok": False, "error": "잘못된 프로필 데이터"}, 400)
+                return
+            PORTFOLIO_DIR.mkdir(parents=True, exist_ok=True)
+            live_data = {"works": []}
+            if PORTFOLIO_LIVE_JSON.exists():
+                try:
+                    live_data = json.loads(PORTFOLIO_LIVE_JSON.read_text(encoding="utf-8"))
+                except Exception:
+                    live_data = {"works": []}
+            live_data["profile"] = prof
+            live_data["updated_at"] = datetime.datetime.now().isoformat(timespec="seconds")
+            PORTFOLIO_LIVE_JSON.write_text(json.dumps(live_data, ensure_ascii=False, indent=2), encoding="utf-8")
+            self._send_json({"ok": True})
             return
 
         if p == "/api/github-sync":

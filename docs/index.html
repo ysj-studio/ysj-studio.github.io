@@ -135,81 +135,66 @@
     <!-- ==================== VIEW 3: PROFILE (Samoo p.4 + Lee p.3 DNA) ==================== -->
     <section id="view-about" class="hidden space-y-12">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 border-b border-line pb-12">
-        <!-- Left: Profile & Software 5-Square Gauges -->
+        <!-- Left: Profile, Education & Software 5-Square Gauges -->
         <div class="lg:col-span-5 space-y-8">
           <div class="space-y-3">
             <p class="text-[11px] font-semibold tracking-[0.2em] uppercase text-amberArch">00 · PROLOGUE : PROFILE</p>
-            <h2 id="aboutTitle" class="text-2xl sm:text-3xl font-semibold text-ink">YSJ STUDIO</h2>
-            <p id="aboutRole" class="text-xs font-medium text-muted tracking-wider uppercase">Architectural Designer · BIM &amp; AI Automation</p>
+            <h2 id="aboutTitle" class="text-2xl sm:text-3xl font-semibold text-ink">YSJ (윤성준)</h2>
+            <p id="aboutRole" class="text-xs font-medium text-muted tracking-wider uppercase">Bachelor of Architecture · Sunmoon University</p>
             <p id="aboutBio" class="text-xs sm:text-[13px] text-muted leading-relaxed pt-1"></p>
             <div class="flex flex-wrap gap-2.5 pt-2">
-              <button type="button" onclick="openProfileModal()" class="px-3.5 py-2 text-xs bg-ink text-white hover:bg-amberArch transition-colors">프로필 편집</button>
+              <button type="button" onclick="openProfileModal()" class="local-only px-3.5 py-2 text-xs bg-ink text-white hover:bg-amberArch transition-colors">기본정보 편집</button>
               <a id="aboutEmailLink" href="mailto:yoonseongjun3@gmail.com" class="px-3.5 py-2 text-xs border border-line text-ink hover:border-ink">yoonseongjun3@gmail.com</a>
             </div>
           </div>
 
           <div class="space-y-2.5 pt-4 border-t border-line text-xs">
-            <div class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink">EDUCATION</div>
-            <div>
-              <div class="font-semibold text-ink">Bachelor of Architecture · Sunmoon University</div>
-              <div class="text-muted">Asan, South Korea · 2020. 03 -</div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink">EDUCATION</span>
+              <button type="button" onclick="openProfItemModal('education', -1)" class="local-only w-5 h-5 flex items-center justify-center border border-line text-muted hover:text-ink hover:border-ink text-xs leading-none" title="학력·병역 추가">+</button>
             </div>
-            <div>
-              <div class="font-semibold text-ink">Okcheon High School</div>
-              <div class="text-muted">Okcheon, South Korea · 2017. 03 – 2020. 02</div>
-            </div>
-            <div class="text-muted">육군항공작전사령부 대형 차량 운전병 (병역 필)</div>
+            <div id="educationList" class="space-y-2.5"></div>
           </div>
 
           <div class="space-y-3 pt-4 border-t border-line">
-            <div class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink">SOFTWARE PROFICIENCY</div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink">SOFTWARE PROFICIENCY</span>
+              <button type="button" onclick="openProfItemModal('software', -1)" class="local-only w-5 h-5 flex items-center justify-center border border-line text-muted hover:text-ink hover:border-ink text-xs leading-none" title="소프트웨어 추가">+</button>
+            </div>
             <div id="toolStackGrid" class="space-y-2.5 text-xs"></div>
           </div>
         </div>
 
-        <!-- Right: Vertical Timeline (Awards & Automation Milestones) -->
+        <!-- Right: Career, Award & Experience (+ Inline Add/Edit) -->
         <div class="lg:col-span-7 space-y-6">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
             <div class="space-y-2.5">
-              <div class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink pb-1.5 border-b border-line">CAREER</div>
-              <ul class="space-y-1.5 text-muted leading-relaxed">
-                <li><span class="tabular font-semibold text-ink">2024</span> 한국해비타트 소속 건축 봉사 동아리 그린나래 기획임원</li>
-                <li><span class="tabular font-semibold text-ink">2025</span> 한국해비타트 소속 건축 봉사 동아리 그린나래 회장</li>
-                <li><span class="tabular font-semibold text-ink">2025</span> 건축 프로그램 박하사탕 동아리 부원</li>
-                <li><span class="tabular font-semibold text-ink">2025.07–09</span> 제14회 UAUS(대학건축과연합회) 파빌리온 전시팀장</li>
-                <li><span class="tabular font-semibold text-ink">2025.09</span> 선문건축전 작품평가전 운영단</li>
-              </ul>
+              <div class="flex items-center justify-between pb-1.5 border-b border-line">
+                <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink">CAREER</span>
+                <button type="button" onclick="openProfItemModal('career', -1)" class="local-only w-5 h-5 flex items-center justify-center border border-line text-muted hover:text-ink hover:border-ink text-xs leading-none" title="CAREER 추가">+</button>
+              </div>
+              <ul id="careerList" class="space-y-1.5 text-muted leading-relaxed"></ul>
             </div>
             <div class="space-y-2.5">
-              <div class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink pb-1.5 border-b border-line">AWARD</div>
-              <ul class="space-y-1.5 text-muted leading-relaxed">
-                <li><span class="tabular font-semibold text-ink">2022.09</span> 건축설계 3 주택설계 <span class="text-amberArch font-semibold">(우수상)</span></li>
-                <li><span class="tabular font-semibold text-ink">2024.04</span> 대한건축학회 대전·세종·충남지회 설계 경진대회 <span class="text-amberArch font-semibold">(우수상)</span></li>
-                <li><span class="tabular font-semibold text-ink">2024.11</span> 아산시 청년리빙랩 해커톤 <span class="text-amberArch font-semibold">(최우수상)</span></li>
-                <li><span class="tabular font-semibold text-ink">2025.06</span> 교내 공간개선 아이디어공모 <span class="text-amberArch font-semibold">(우수상)</span></li>
-                <li><span class="tabular font-semibold text-ink">2025.09</span> 제14회 UAUS 파빌리온 기획전시 <span class="text-ink font-medium">(수료)</span></li>
-                <li><span class="tabular font-semibold text-ink">2025.09</span> 건축설계 7 도시재생설계 <span class="text-amberArch font-semibold">(최우수상)</span></li>
-              </ul>
+              <div class="flex items-center justify-between pb-1.5 border-b border-line">
+                <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink">AWARD</span>
+                <button type="button" onclick="openProfItemModal('award', -1)" class="local-only w-5 h-5 flex items-center justify-center border border-line text-muted hover:text-ink hover:border-ink text-xs leading-none" title="AWARD 추가">+</button>
+              </div>
+              <ul id="awardList" class="space-y-1.5 text-muted leading-relaxed"></ul>
             </div>
           </div>
 
           <div class="space-y-2.5 text-xs pt-2">
-            <div class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink pb-1.5 border-b border-line">EXPERIENCE &amp; AI WORKFLOW</div>
-            <ul class="space-y-1.5 text-muted leading-relaxed">
-              <li><span class="tabular font-semibold text-amberArch">2026.12</span> BIM(Revit)·CAD·AI 통합 설계 자동화 워크플로우(YSJ STUDIO) 구축 및 파일럿 검증</li>
-              <li><span class="tabular font-semibold text-amberArch">2026.12</span> 소로지구 마을회관 대지분석 · BIG 스타일 다이어그램 · 내외부 시각화 제작</li>
-              <li><span class="tabular font-semibold text-ink">2025.11</span> 충청북도 대청호 500리길 안읍창 지역활성화사업 리모델링 시각화 제작</li>
-              <li><span class="tabular font-semibold text-ink">2025.07–09</span> 제14회 UAUS(대학건축과연합회) 파빌리온 전시팀 활동</li>
-              <li><span class="tabular font-semibold text-ink">2025.04</span> 대한건축학회 대전·세종·충남지회 춘계학술대회 운영 관리위원 참가</li>
-              <li><span class="tabular font-semibold text-ink">2025.01</span> 학생기획공모 FLY TRACK2 단기어학연수</li>
-              <li><span class="tabular font-semibold text-ink">2025</span> 건축학부 학생회 기획부원</li>
-              <li><span class="tabular font-semibold text-ink">2024.12–02</span> 한울건축사사무소 현장실습</li>
-            </ul>
+            <div class="flex items-center justify-between pb-1.5 border-b border-line">
+              <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-ink">EXPERIENCE &amp; AI WORKFLOW</span>
+              <button type="button" onclick="openProfItemModal('experience', -1)" class="local-only w-5 h-5 flex items-center justify-center border border-line text-muted hover:text-ink hover:border-ink text-xs leading-none" title="EXPERIENCE 추가">+</button>
+            </div>
+            <ul id="experienceList" class="space-y-1.5 text-muted leading-relaxed"></ul>
           </div>
 
-          <!-- JSON Backup & GitHub Pages Deploy -->
-          <div class="border border-line bg-surface p-5 space-y-3 mt-6">
+          <div class="local-only border border-line bg-surface p-5 space-y-3 mt-6">
             <div class="text-[11px] font-semibold tracking-[0.14em] uppercase text-ink">DATA SYNC &amp; DEPLOY</div>
+            <p class="text-[11px] text-muted">항목을 수정·추가하면 즉시 저장되며, YSJ STUDIO의 <strong>☁ GitHub</strong> 버튼으로 모바일 웹(<code>ysj-studio.github.io</code>)에 바로 반영할 수 있습니다.</p>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="exportJSON()" class="px-3 py-1.5 text-xs bg-ink text-white hover:bg-amberArch">JSON 내보내기</button>
               <label class="px-3 py-1.5 text-xs border border-ink bg-white cursor-pointer hover:bg-surface">
@@ -311,7 +296,49 @@
         name: 'YSJ (윤성준)',
         role: 'Bachelor of Architecture · Sunmoon University · BIM & AI Automation',
         email: 'yoonseongjun3@gmail.com',
-        bio: '대지의 맥락과 법규, 그리고 공간의 시퀀스를 정밀한 BIM 데이터와 감각적인 물성으로 풀어냅니다. Revit·AutoCAD·Rhino·D5 Render 자동화 워크플로우를 기반으로 설계의 본질에 집중합니다.'
+        bio: '대지의 맥락과 법규, 그리고 공간의 시퀀스를 정밀한 BIM 데이터와 감각적인 물성으로 풀어냅니다. Revit·AutoCAD·Rhino·D5 Render 자동화 워크플로우를 기반으로 설계의 본질에 집중합니다.',
+        education: [
+          { date: '2020. 03 -', text: 'Bachelor of Architecture · Sunmoon University', badge: 'Asan, South Korea' },
+          { date: '2017. 03 – 2020. 02', text: 'Okcheon High School', badge: 'Okcheon, South Korea' },
+          { date: '병역 필', text: '육군항공작전사령부 대형 차량 운전병', badge: '' }
+        ],
+        software: [
+          { date: 'Autodesk CAD', text: 'Autodesk CAD', badge: '5' },
+          { date: 'Autodesk Revit', text: 'Autodesk Revit', badge: '3' },
+          { date: 'Google SketchUp', text: 'Google SketchUp', badge: '4' },
+          { date: 'McNeel Rhino', text: 'McNeel Rhino', badge: '3' },
+          { date: 'D5 Render', text: 'D5 Render', badge: '4' },
+          { date: 'Enscape', text: 'Enscape', badge: '4' },
+          { date: 'Adobe Illustrator', text: 'Adobe Illustrator', badge: '4' },
+          { date: 'Adobe Photoshop', text: 'Adobe Photoshop', badge: '4' },
+          { date: 'Ladybug', text: 'Ladybug', badge: '4' },
+          { date: 'QGIS', text: 'QGIS', badge: '4' }
+        ],
+        career: [
+          { date: '2024', text: '한국해비타트 소속 건축 봉사 동아리 그린나래 기획임원', badge: '' },
+          { date: '2025', text: '한국해비타트 소속 건축 봉사 동아리 그린나래 회장', badge: '' },
+          { date: '2025', text: '건축 프로그램 박하사탕 동아리 부원', badge: '' },
+          { date: '2025.07–09', text: '제14회 UAUS(대학건축과연합회) 파빌리온 전시팀장', badge: '' },
+          { date: '2025.09', text: '선문건축전 작품평가전 운영단', badge: '' }
+        ],
+        award: [
+          { date: '2022.09', text: '건축설계 3 주택설계', badge: '(우수상)' },
+          { date: '2024.04', text: '대한건축학회 대전·세종·충남지회 설계 경진대회', badge: '(우수상)' },
+          { date: '2024.11', text: '아산시 청년리빙랩 해커톤', badge: '(최우수상)' },
+          { date: '2025.06', text: '교내 공간개선 아이디어공모', badge: '(우수상)' },
+          { date: '2025.09', text: '제14회 UAUS 파빌리온 기획전시', badge: '(수료)' },
+          { date: '2025.09', text: '건축설계 7 도시재생설계', badge: '(최우수상)' }
+        ],
+        experience: [
+          { date: '2026.12', text: 'BIM(Revit)·CAD·AI 통합 설계 자동화 워크플로우(YSJ STUDIO) 구축 및 파일럿 검증', badge: 'HIGHLIGHT' },
+          { date: '2026.12', text: '소로지구 마을회관 대지분석 · BIG 스타일 다이어그램 · 내외부 시각화 제작', badge: 'HIGHLIGHT' },
+          { date: '2025.11', text: '충청북도 대청호 500리길 안읍창 지역활성화사업 리모델링 시각화 제작', badge: '' },
+          { date: '2025.07–09', text: '제14회 UAUS(대학건축과연합회) 파빌리온 전시팀 활동', badge: '' },
+          { date: '2025.04', text: '대한건축학회 대전·세종·충남지회 춘계학술대회 운영 관리위원 참가', badge: '' },
+          { date: '2025.01', text: '학생기획공모 FLY TRACK2 단기어학연수', badge: '' },
+          { date: '2025', text: '건축학부 학생회 기획부원', badge: '' },
+          { date: '2024.12–02', text: '한울건축사사무소 현장실습', badge: '' }
+        ]
       },
       works: [
         {
@@ -450,12 +477,99 @@
       document.getElementById('aboutRole').textContent = state.profile.role;
       document.getElementById('aboutBio').textContent = state.profile.bio;
       const em = document.getElementById('aboutEmailLink'); em.textContent = state.profile.email; em.href = 'mailto:' + state.profile.email;
-      document.getElementById('toolStackGrid').innerHTML = SOFTWARE_STACK.map(s => `
-        <div class="flex items-center justify-between gap-4">
-          <span class="text-ink font-medium">${s.name}</span>
-          <div class="flex gap-1.5">${[1,2,3,4,5].map(i => `<span class="skill-sq ${i <= s.level ? (i === 5 ? 'amber' : 'on') : ''}"></span>`).join('')}</div>
+      const isLocal = (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+      document.querySelectorAll('.local-only').forEach(el => el.classList.toggle('hidden', !isLocal));
+
+      const p = state.profile;
+      if (!Array.isArray(p.education)) p.education = DEFAULT_STATE.profile.education.slice();
+      if (!Array.isArray(p.software)) p.software = DEFAULT_STATE.profile.software.slice();
+      if (!Array.isArray(p.career)) p.career = DEFAULT_STATE.profile.career.slice();
+      if (!Array.isArray(p.award)) p.award = DEFAULT_STATE.profile.award.slice();
+      if (!Array.isArray(p.experience)) p.experience = DEFAULT_STATE.profile.experience.slice();
+
+      const clickAttr = (sec, idx) => isLocal ? `onclick="openProfItemModal('${sec}', ${idx})" class="cursor-pointer hover:text-ink transition-colors"` : '';
+
+      document.getElementById('educationList').innerHTML = p.education.map((it, idx) => `
+        <div ${clickAttr('education', idx)}>
+          <div class="font-semibold text-ink">${escapeHtml(it.text)}</div>
+          <div class="text-muted">${escapeHtml(it.badge ? it.badge + ' · ' : '')}${escapeHtml(it.date)}</div>
         </div>
       `).join('');
+
+      document.getElementById('toolStackGrid').innerHTML = p.software.map((s, idx) => {
+        const lvl = Math.max(1, Math.min(5, Number(s.badge || s.level || 4)));
+        return `
+        <div class="flex items-center justify-between gap-4 ${isLocal ? 'cursor-pointer hover:bg-surface px-1 -mx-1 rounded' : ''}" ${isLocal ? `onclick="openProfItemModal('software', ${idx})"` : ''}>
+          <span class="text-ink font-medium">${escapeHtml(s.text || s.name)}</span>
+          <div class="flex gap-1.5">${[1,2,3,4,5].map(i => `<span class="skill-sq ${i <= lvl ? (i === 5 ? 'amber' : 'on') : ''}"></span>`).join('')}</div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('careerList').innerHTML = p.career.map((it, idx) => `
+        <li ${clickAttr('career', idx)}><span class="tabular font-semibold text-ink">${escapeHtml(it.date)}</span> ${escapeHtml(it.text)}</li>
+      `).join('');
+
+      document.getElementById('awardList').innerHTML = p.award.map((it, idx) => `
+        <li ${clickAttr('award', idx)}><span class="tabular font-semibold text-ink">${escapeHtml(it.date)}</span> ${escapeHtml(it.text)} ${it.badge ? `<span class="text-amberArch font-semibold">${escapeHtml(it.badge)}</span>` : ''}</li>
+      `).join('');
+
+      document.getElementById('experienceList').innerHTML = p.experience.map((it, idx) => `
+        <li ${clickAttr('experience', idx)}><span class="tabular font-semibold ${it.badge === 'HIGHLIGHT' ? 'text-amberArch' : 'text-ink'}">${escapeHtml(it.date)}</span> ${escapeHtml(it.text)}</li>
+      `).join('');
+    }
+
+    let editingProfSec = '';
+    let editingProfIdx = -1;
+    function openProfItemModal(sec, idx) {
+      editingProfSec = sec;
+      editingProfIdx = idx;
+      const list = state.profile[sec] || [];
+      const item = (idx >= 0 && list[idx]) ? list[idx] : { date: '', text: '', badge: sec === 'software' ? '4' : '' };
+      const titles = { education: 'EDUCATION', software: 'SOFTWARE', career: 'CAREER', award: 'AWARD', experience: 'EXPERIENCE' };
+      document.getElementById('profItemModalTitle').textContent = `${titles[sec] || sec} ${idx >= 0 ? '수정' : '추가'}`;
+      document.getElementById('profField1Label').textContent = sec === 'software' ? '소프트웨어명 (비워두면 아래 제목 사용)' : '연도 / 기간';
+      document.getElementById('profField2Label').textContent = sec === 'software' ? '표시 이름' : '내용 / 제목';
+      document.getElementById('profField3Label').textContent = sec === 'software' ? '숙련도 (1~5 숫자)' : (sec === 'award' ? '수상 등급 (예: 최우수상)' : '부가설명 / HIGHLIGHT (선택)');
+      document.getElementById('profField1').value = item.date || '';
+      document.getElementById('profField2').value = item.text || item.name || '';
+      document.getElementById('profField3').value = item.badge || item.level || '';
+      document.getElementById('profDeleteBtn').classList.toggle('hidden', idx < 0);
+      document.getElementById('profItemModal').classList.remove('hidden');
+    }
+    function closeProfItemModal() { document.getElementById('profItemModal').classList.add('hidden'); }
+    async function syncProfileToLocalServer() {
+      if (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
+      try {
+        await fetch('/api/portfolio-profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profile: state.profile })
+        });
+      } catch (e) {}
+    }
+    async function saveProfItem() {
+      const f1 = document.getElementById('profField1').value.trim();
+      const f2 = document.getElementById('profField2').value.trim();
+      const f3 = document.getElementById('profField3').value.trim();
+      if (!f2) return;
+      if (!Array.isArray(state.profile[editingProfSec])) state.profile[editingProfSec] = [];
+      const obj = { date: f1 || f2, text: f2, badge: f3 };
+      if (editingProfIdx >= 0) state.profile[editingProfSec][editingProfIdx] = obj;
+      else state.profile[editingProfSec].unshift(obj);
+      saveState();
+      renderProfile();
+      closeProfItemModal();
+      await syncProfileToLocalServer();
+      showToast('저장 완료! ☁ GitHub 실행 시 모바일 웹에도 반영됩니다.');
+    }
+    async function deleteProfItem() {
+      if (editingProfIdx < 0) return;
+      state.profile[editingProfSec].splice(editingProfIdx, 1);
+      saveState();
+      renderProfile();
+      closeProfItemModal();
+      await syncProfileToLocalServer();
+      showToast('삭제되었습니다.');
     }
 
     function renderContentsIndex() {
@@ -745,10 +859,16 @@
     // Silent sync from local YSJ STUDIO (127.0.0.1:8787/portfolio)
     (async function syncFromLocalArchStudio() {
       try {
-        if (!location.hostname || (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost')) return;
-        const res = await fetch('/api/portfolio-live', { cache: 'no-store' });
+        const isLocal = (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+        const liveUrl = isLocal ? '/api/portfolio-live' : ('./portfolio_live.json?t=' + Date.now());
+        const res = await fetch(liveUrl, { cache: 'no-store' });
         if (!res.ok) return;
         const live = await res.json();
+        if (live && live.profile && typeof live.profile === 'object') {
+          state.profile = Object.assign({}, state.profile, live.profile);
+          saveState();
+          renderProfile();
+        }
         if (live && Array.isArray(live.works) && live.works.length) {
           let changed = false;
           live.works.forEach(lw => {
@@ -764,5 +884,36 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDetailModal(); closeCreateModal(); closeProfileModal(); closeConfirmModal(); } });
     renderProfile(); renderWorks(); renderArchive();
   </script>
+
+  <div id="profItemModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4" onclick="if(event.target===this)closeProfItemModal()">
+    <div class="bg-white border border-line w-full max-w-md p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-line pb-2.5">
+        <h3 id="profItemModalTitle" class="text-sm font-semibold text-ink">항목 추가</h3>
+        <button type="button" onclick="closeProfItemModal()" class="text-xs text-muted hover:text-ink">닫기</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label id="profField1Label" class="block text-[11px] font-semibold text-muted mb-1">연도 / 기간</label>
+          <input id="profField1" type="text" class="w-full border border-line px-3 py-2 text-xs focus:outline-none focus:border-ink" placeholder="예: 2026.12" />
+        </div>
+        <div>
+          <label id="profField2Label" class="block text-[11px] font-semibold text-muted mb-1">내용 / 제목</label>
+          <input id="profField2" type="text" class="w-full border border-line px-3 py-2 text-xs focus:outline-none focus:border-ink" placeholder="예: 소로지구 마을회관 시각화 제작" />
+        </div>
+        <div id="profField3Wrap">
+          <label id="profField3Label" class="block text-[11px] font-semibold text-muted mb-1">강조 / 수상등급 (선택)</label>
+          <input id="profField3" type="text" class="w-full border border-line px-3 py-2 text-xs focus:outline-none focus:border-ink" placeholder="예: (최우수상) 또는 1~5 숙련도" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-line">
+        <button type="button" id="profDeleteBtn" onclick="deleteProfItem()" class="hidden px-3 py-1.5 text-xs border border-red-300 text-red-600 hover:bg-red-50">삭제</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeProfItemModal()" class="px-3.5 py-1.5 text-xs border border-line text-muted hover:text-ink">취소</button>
+          <button type="button" onclick="saveProfItem()" class="px-4 py-1.5 text-xs bg-ink text-white hover:bg-amberArch">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

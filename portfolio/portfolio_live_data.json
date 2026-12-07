@@ -177,5 +177,181 @@
       "diagramPack": []
     }
   ],
-  "updated_at": "2026-12-07T22:16:47"
+  "updated_at": "2026-12-07T22:53:16",
+  "profile": {
+    "name": "윤성준",
+    "role": "Architectural Designer · BIM & AI Automation",
+    "email": "ggamong0114@naver.com",
+    "bio": "대지의 맥락과 법규, 그리고 공간의 시퀀스를 정밀한 BIM 데이터와 감각적인 물성으로 풀어냅니다. Revit·AutoCAD·Rhino·D5 Render 자동화 워크플로우를 기반으로 설계의 본질에 집중합니다.",
+    "education": [
+      {
+        "date": "2020. 03 -",
+        "text": "Bachelor of Architecture · Sunmoon University",
+        "badge": "Asan, South Korea"
+      },
+      {
+        "date": "2017. 03 – 2020. 02",
+        "text": "Okcheon High School",
+        "badge": "Okcheon, South Korea"
+      },
+      {
+        "date": "2020.05.11 - 2021.11.10 (병장만기 전역)",
+        "text": "육군항공작전사령부 대형 차량 운전병",
+        "badge": ""
+      }
+    ],
+    "software": [
+      {
+        "date": "Autodesk CAD",
+        "text": "Autodesk CAD",
+        "badge": "5"
+      },
+      {
+        "date": "Autodesk Revit",
+        "text": "Autodesk Revit",
+        "badge": "3"
+      },
+      {
+        "date": "Google SketchUp",
+        "text": "Google SketchUp",
+        "badge": "4"
+      },
+      {
+        "date": "McNeel Rhino",
+        "text": "McNeel Rhino",
+        "badge": "3"
+      },
+      {
+        "date": "D5 Render",
+        "text": "D5 Render",
+        "badge": "4"
+      },
+      {
+        "date": "Enscape",
+        "text": "Enscape",
+        "badge": "4"
+      },
+      {
+        "date": "Adobe Illustrator",
+        "text": "Adobe Illustrator",
+        "badge": "4"
+      },
+      {
+        "date": "Adobe Photoshop",
+        "text": "Adobe Photoshop",
+        "badge": "4"
+      },
+      {
+        "date": "Ladybug",
+        "text": "Ladybug",
+        "badge": "4"
+      },
+      {
+        "date": "QGIS",
+        "text": "QGIS",
+        "badge": "4"
+      }
+    ],
+    "career": [
+      {
+        "date": "2024",
+        "text": "한국해비타트 소속 건축 봉사 동아리 그린나래 기획임원",
+        "badge": ""
+      },
+      {
+        "date": "2025",
+        "text": "한국해비타트 소속 건축 봉사 동아리 그린나래 회장",
+        "badge": ""
+      },
+      {
+        "date": "2025",
+        "text": "건축 프로그램 박하사탕 동아리 부원",
+        "badge": ""
+      },
+      {
+        "date": "2025.07–09",
+        "text": "제14회 UAUS(대학건축과연합회) 파빌리온 전시팀장",
+        "badge": ""
+      },
+      {
+        "date": "2025.09",
+        "text": "선문건축전 작품평가전 운영단",
+        "badge": ""
+      }
+    ],
+    "award": [
+      {
+        "date": "2022.09",
+        "text": "건축설계 3 주택설계",
+        "badge": "(우수상)"
+      },
+      {
+        "date": "2024.04",
+        "text": "대한건축학회 대전·세종·충남지회 설계 경진대회",
+        "badge": "(우수상)"
+      },
+      {
+        "date": "2024.11",
+        "text": "아산시 청년리빙랩 해커톤",
+        "badge": "(최우수상)"
+      },
+      {
+        "date": "2025.06",
+        "text": "교내 공간개선 아이디어공모",
+        "badge": "(우수상)"
+      },
+      {
+        "date": "2025.09",
+        "text": "제14회 UAUS 파빌리온 기획전시",
+        "badge": "(수료)"
+      },
+      {
+        "date": "2025.09",
+        "text": "건축설계 7 도시재생설계",
+        "badge": "(최우수상)"
+      }
+    ],
+    "experience": [
+      {
+        "date": "2026.12",
+        "text": "BIM(Revit)·CAD·AI 통합 설계 자동화 워크플로우(YSJ STUDIO) 구축 및 파일럿 검증",
+        "badge": "HIGHLIGHT"
+      },
+      {
+        "date": "2026.12",
+        "text": "소로지구 마을회관 대지분석 · BIG 스타일 다이어그램 · 내외부 시각화 제작",
+        "badge": "HIGHLIGHT"
+      },
+      {
+        "date": "2025.11",
+        "text": "충청북도 대청호 500리길 안읍창 지역활성화사업 리모델링 시각화 제작",
+        "badge": ""
+      },
+      {
+        "date": "2025.07–09",
+        "text": "제14회 UAUS(대학건축과연합회) 파빌리온 전시팀 활동",
+        "badge": ""
+      },
+      {
+        "date": "2025.04",
+        "text": "대한건축학회 대전·세종·충남지회 춘계학술대회 운영 관리위원 참가",
+        "badge": ""
+      },
+      {
+        "date": "2025.01",
+        "text": "학생기획공모 FLY TRACK2 단기어학연수",
+        "badge": ""
+      },
+      {
+        "date": "2025",
+        "text": "건축학부 학생회 기획부원",
+        "badge": ""
+      },
+      {
+        "date": "2024.12–02",
+        "text": "한울건축사사무소 현장실습",
+        "badge": ""
+      }
+    ]
+  }
 }

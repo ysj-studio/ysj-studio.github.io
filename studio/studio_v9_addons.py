@@ -369,12 +369,33 @@ def run_github_sync(root_dir: Path, repo_url: str = "", commit_msg: str = "") ->
     docs_dir = root_dir / "docs"
     port_dir = root_dir / "portfolio"
     if port_dir.exists():
+        from urllib.parse import unquote
         docs_dir.mkdir(parents=True, exist_ok=True)
-        for fn in ("index.html", "portfolio_live.json"):
-            src = port_dir / fn
-            if src.exists():
-                shutil.copy2(src, docs_dir / fn)
-        logs.append("GitHub Pages용 /docs 폴더 동기화 완료 (Settings > Pages > /docs 선택)")
+        idx_src = port_dir / "index.html"
+        if idx_src.exists():
+            shutil.copy2(idx_src, docs_dir / "index.html")
+        live_src = port_dir / "portfolio_live.json"
+        if live_src.exists():
+            live_obj = json.loads(live_src.read_text(encoding="utf-8"))
+            media_root = docs_dir / "media"
+            media_root.mkdir(parents=True, exist_ok=True)
+            copied_media = 0
+            for w in live_obj.get("works", []):
+                for key in ("renders", "drawings", "diagramPack"):
+                    for item in w.get(key, []):
+                        src_url = str(item.get("src", ""))
+                        if src_url.startswith("/api/media?path="):
+                            rel_p = unquote(src_url.split("path=", 1)[1])
+                            abs_src = root_dir / "projects" / rel_p
+                            if abs_src.exists() and abs_src.is_file():
+                                dst_rel = Path(rel_p)
+                                dst_abs = media_root / dst_rel
+                                dst_abs.parent.mkdir(parents=True, exist_ok=True)
+                                shutil.copy2(abs_src, dst_abs)
+                                item["src"] = "./media/" + str(dst_rel).replace("\\", "/")
+                                copied_media += 1
+            (docs_dir / "portfolio_live.json").write_text(json.dumps(live_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            logs.append(f"GitHub Pages용 /docs 동기화 완료 (작품 {len(live_obj.get('works', []))}개 · 이미지 {copied_media}장 포함)")
     _git(["add", ".gitignore", "docs/", "portfolio/", "studio/", "style_dna_vault.json", "studio_milestones.json"])
     rc_c, out_c = _git(["commit", "-m", msg])
     logs.append(f"git commit (rc={rc_c}): {out_c[:200]}")
