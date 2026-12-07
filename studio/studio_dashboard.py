@@ -1574,7 +1574,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <div class="brand">
     <div class="brand-dot"></div>
     <h1>YSJ STUDIO</h1>
-    <span>v10.0.1 · Pro Practice Suite</span>
+    <span>v10.0.2 · Pro Practice Suite</span>
   </div>
   <nav class="ws-tabs" aria-label="워크스페이스 전환">
     <button class="ws-tab" data-ws="plan" onclick="switchWorkspace('plan')">📐 기획 · 제안</button>

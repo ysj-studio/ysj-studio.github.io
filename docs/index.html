@@ -55,20 +55,20 @@
 
   <!-- Minimalist Swiss Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-line">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-      <button type="button" onclick="switchView('works')" class="flex items-center gap-2.5 text-left group">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <button type="button" onclick="switchView('works')" class="flex items-center gap-2 text-left group shrink-0">
         <span class="w-3 h-3 bg-amberArch inline-block shrink-0 group-hover:rotate-45 transition-transform"></span>
-        <span id="headerStudioName" class="text-sm sm:text-[15px] font-semibold tracking-[0.18em] uppercase text-ink">YSJ STUDIO</span>
-        <span class="hidden md:inline-block text-[11px] text-muted tracking-[0.14em] border-l border-line pl-3">ARCHITECTURE PORTFOLIO</span>
+        <span id="headerStudioName" class="text-xs sm:text-[15px] font-semibold tracking-[0.16em] uppercase text-ink whitespace-nowrap">YSJ STUDIO</span>
+        <span class="hidden md:inline-block text-[11px] text-muted tracking-[0.14em] border-l border-line pl-3 whitespace-nowrap">ARCHITECTURE PORTFOLIO</span>
       </button>
 
-      <nav class="flex items-center gap-5 sm:gap-8 text-xs sm:text-[13px] tracking-[0.08em] uppercase text-muted">
-        <button type="button" data-tab="works" onclick="switchView('works')" class="nav-tab active py-1">Contents &amp; Works</button>
-        <button type="button" data-tab="archive" onclick="switchView('archive')" class="nav-tab py-1">Archive</button>
-        <button type="button" data-tab="about" onclick="switchView('about')" class="nav-tab py-1">Profile</button>
+      <nav class="flex items-center gap-3 sm:gap-8 text-[11px] sm:text-[13px] tracking-[0.05em] sm:tracking-[0.08em] uppercase text-muted whitespace-nowrap">
+        <button type="button" data-tab="works" onclick="switchView('works')" class="nav-tab active py-1 whitespace-nowrap">Contents &amp; Works</button>
+        <button type="button" data-tab="archive" onclick="switchView('archive')" class="nav-tab py-1 whitespace-nowrap">Archive</button>
+        <button type="button" data-tab="about" onclick="switchView('about')" class="nav-tab py-1 whitespace-nowrap">Profile</button>
       </nav>
 
-      <button type="button" onclick="openCreateModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-ink text-white hover:bg-amberArch transition-colors">
+      <button type="button" onclick="openCreateModal()" class="local-only inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-ink text-white hover:bg-amberArch transition-colors whitespace-nowrap shrink-0">
         <span id="quickAddLabel">+ 프로젝트 추가</span>
       </button>
     </div>
@@ -122,7 +122,7 @@
           <p class="text-[11px] font-semibold tracking-[0.2em] uppercase text-amberArch">ARCHITECTURAL FIELD ARCHIVE</p>
           <h2 class="text-2xl sm:text-3xl font-semibold text-ink mt-1">건축답사 아카이브</h2>
         </div>
-        <button type="button" onclick="openCreateModal('archive')" class="px-4 py-2 text-xs font-medium border border-ink hover:bg-ink hover:text-white transition-colors">+ 답사 기록 추가</button>
+        <button type="button" onclick="openCreateModal('archive')" class="local-only px-4 py-2 text-xs font-medium border border-ink hover:bg-ink hover:text-white transition-colors">+ 답사 기록 추가</button>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div id="archiveFilterBar" class="flex flex-wrap gap-2"></div>
@@ -624,7 +624,7 @@
             </div>
 
             <div class="card-img-wrap overflow-hidden bg-surface aspect-[16/9]">
-              <img src="${w.image}" alt="${escapeHtml(w.title)}" class="w-full h-full object-cover" />
+              <img onerror="this.style.opacity='0.15'"  src="${w.image}" alt="${escapeHtml(w.title)}" class="w-full h-full object-cover" />
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 text-xs">
@@ -653,7 +653,7 @@
       const filtered = state.archives.filter(a => (archiveFilter==='All'||a.region===archiveFilter) && (!q||[a.title,a.location,a.architect].join(' ').toLowerCase().includes(q)));
       document.getElementById('archiveGrid').innerHTML = filtered.map(a => `
         <article onclick="openArchiveDetail('${a.id}')" class="arch-card cursor-pointer border border-line bg-white hover:border-ink transition-colors">
-          <div class="card-img-wrap overflow-hidden aspect-[4/3] bg-surface"><img src="${a.image}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover" /></div>
+          <div class="card-img-wrap overflow-hidden aspect-[4/3] bg-surface"><img onerror="this.style.opacity='0.15'"  src="${a.image}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover" /></div>
           <div class="p-5 space-y-2">
             <div class="flex justify-between text-[11px] uppercase tracking-wider"><span class="text-amberArch font-semibold">${escapeHtml(a.region)}</span><span class="text-muted tabular">${escapeHtml(a.year)}</span></div>
             <h3 class="text-base font-semibold text-ink">${escapeHtml(a.title)}</h3>
@@ -707,7 +707,7 @@
           </div>
 
           <div class="aspect-[16/8.6] bg-surface overflow-hidden border border-line">
-            <img src="${w.image}" alt="${escapeHtml(w.title)}" class="w-full h-full object-cover" />
+            <img onerror="this.style.opacity='0.15'"  src="${w.image}" alt="${escapeHtml(w.title)}" class="w-full h-full object-cover" />
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-1 text-xs">
@@ -739,7 +739,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             ${diagList.map(d => `
               <figure class="border border-line bg-white overflow-hidden">
-                <img src="${d.src}" alt="${escapeHtml(d.name)}" class="w-full aspect-[4/3] object-contain p-2 cursor-zoom-in" onclick="window.open('${d.src}','_blank')" />
+                <img onerror="this.style.opacity='0.15'"  src="${d.src}" alt="${escapeHtml(d.name)}" class="w-full aspect-[4/3] object-contain p-2 cursor-zoom-in" onclick="window.open('${d.src}','_blank')" />
                 <figcaption class="px-3 py-1.5 text-[11px] text-muted border-t border-line bg-surface">${escapeHtml(d.name)}</figcaption>
               </figure>`).join('')}
           </div>` : ''}
@@ -759,7 +759,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             ${photoList.map(im => `
               <figure class="border border-line bg-white overflow-hidden">
-                <img src="${im.src}" alt="${escapeHtml(im.name)}" class="w-full aspect-[16/10] object-cover cursor-zoom-in" onclick="window.open('${im.src}','_blank')" />
+                <img onerror="this.style.opacity='0.15'"  src="${im.src}" alt="${escapeHtml(im.name)}" class="w-full aspect-[16/10] object-cover cursor-zoom-in" onclick="window.open('${im.src}','_blank')" />
                 <figcaption class="px-3 py-1.5 text-[11px] text-muted border-t border-line bg-surface">${escapeHtml(im.name)}</figcaption>
               </figure>`).join('')}
           </div>
@@ -779,7 +779,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             ${drawings.map(dr => `
               <figure class="border border-line bg-white overflow-hidden">
-                <img src="${dr.src}" alt="${escapeHtml(dr.name)}" class="w-full object-contain max-h-[340px] cursor-zoom-in" onclick="window.open('${dr.src}','_blank')" />
+                <img onerror="this.style.opacity='0.15'"  src="${dr.src}" alt="${escapeHtml(dr.name)}" class="w-full object-contain max-h-[340px] cursor-zoom-in" onclick="window.open('${dr.src}','_blank')" />
                 <figcaption class="px-3 py-1.5 text-[11px] text-muted border-t border-line bg-surface">${escapeHtml(dr.name)}</figcaption>
               </figure>`).join('')}
           </div>
@@ -800,7 +800,7 @@
             <div><span class="text-[11px] font-semibold uppercase text-amberArch">${escapeHtml(a.region)} · ${escapeHtml(a.year)}</span><h3 class="text-xl font-bold text-ink">${escapeHtml(a.title)}</h3></div>
             <button type="button" onclick="closeDetailModal()" class="no-print px-3 py-1.5 text-xs bg-ink text-white">닫기</button>
           </div>
-          <img src="${a.image}" alt="${escapeHtml(a.title)}" class="w-full aspect-[16/10] object-cover border border-line" />
+          <img onerror="this.style.opacity='0.15'"  src="${a.image}" alt="${escapeHtml(a.title)}" class="w-full aspect-[16/10] object-cover border border-line" />
           <p class="text-sm text-ink leading-relaxed">${escapeHtml(a.description)}</p>
         </div>`;
       document.getElementById('detailModal').classList.remove('hidden');
@@ -855,7 +855,7 @@
     function openResetConfirm() { openConfirmModal('초기화', '기본 포트폴리오 데이터로 복원할까요?', ()=>{ state=JSON.parse(JSON.stringify(DEFAULT_STATE)); saveState(); renderProfile(); renderWorks(); renderArchive(); showToast('복원됨'); }); }
     function openProfileModal() { document.getElementById('pName').value=state.profile.name; document.getElementById('pRole').value=state.profile.role; document.getElementById('pEmail').value=state.profile.email; document.getElementById('pBio').value=state.profile.bio; document.getElementById('profileModal').classList.remove('hidden'); }
     function closeProfileModal() { document.getElementById('profileModal').classList.add('hidden'); }
-    function saveProfile(e) { e.preventDefault(); state.profile={name:document.getElementById('pName').value.trim(),role:document.getElementById('pRole').value.trim(),email:document.getElementById('pEmail').value.trim(),bio:document.getElementById('pBio').value.trim()}; saveState(); renderProfile(); closeProfileModal(); showToast('프로필 저장됨'); }
+    async function saveProfile(e) { e.preventDefault(); state.profile = Object.assign({}, state.profile, {name:document.getElementById('pName').value.trim(),role:document.getElementById('pRole').value.trim(),email:document.getElementById('pEmail').value.trim(),bio:document.getElementById('pBio').value.trim()}); saveState(); renderProfile(); closeProfileModal(); await syncProfileToLocalServer(); showToast('프로필 저장됨 — ☁ GitHub 실행 시 웹 반영'); }
     function exportJSON() { const b=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download='ysj_portfolio_data.json'; a.click(); URL.revokeObjectURL(u); }
     function importJSON(e) { const f=e.target.files&&e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{ try{ const p=JSON.parse(ev.target.result); if(p&&Array.isArray(p.works)){state=p;saveState();renderProfile();renderWorks();renderArchive();showToast('불러오기 완료');} }catch(err){} }; r.readAsText(f); }
 

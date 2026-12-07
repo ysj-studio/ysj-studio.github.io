@@ -1,6 +1,7 @@
 """YSJ STUDIO v9.0 — Solar & Daylight Envelope, Material Spec Board, Mobile Read-Only View & GitHub Sync."""
 
 from __future__ import annotations
+import re
 
 import datetime
 import html
@@ -339,13 +340,26 @@ def run_github_sync(root_dir: Path, repo_url: str = "", commit_msg: str = "") ->
     if not gi_path.exists():
         gi_path.write_text(ARCH_GITIGNORE, encoding="utf-8")
 
+    def _clean_repo_url(raw: str) -> str:
+        raw = (raw or "").strip()
+        if not raw:
+            return ""
+        m = re.search(r"https?://[^\s\)\]<>\"']+", raw)
+        return m.group(0).rstrip(".,;") if m else raw
+
     cfg_path = root_dir / "github_sync_config.json"
     cfg = _read_json(cfg_path, {"repo_url": ""})
-    if repo_url.strip():
-        cfg["repo_url"] = repo_url.strip()
+    cleaned_in = _clean_repo_url(repo_url)
+    if cleaned_in:
+        cfg["repo_url"] = cleaned_in
         cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    elif cfg.get("repo_url"):
+        cleaned_cfg = _clean_repo_url(cfg.get("repo_url", ""))
+        if cleaned_cfg != cfg.get("repo_url"):
+            cfg["repo_url"] = cleaned_cfg
+            cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    target_url = cfg.get("repo_url", "").strip()
+    target_url = _clean_repo_url(cfg.get("repo_url", ""))
     msg = commit_msg.strip() or f"YSJ STUDIO sync {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}"
 
     def _git(args: list[str]) -> tuple[int, str]:
@@ -359,6 +373,14 @@ def run_github_sync(root_dir: Path, repo_url: str = "", commit_msg: str = "") ->
     if not (root_dir / ".git").exists():
         rc, out = _git(["init"])
         logs.append(f"git init (rc={rc}): {out}")
+
+    if not target_url:
+        rc_rem, out_rem = _git(["remote", "get-url", "origin"])
+        if rc_rem == 0 and out_rem.strip():
+            target_url = _clean_repo_url(out_rem.strip())
+            if target_url:
+                cfg["repo_url"] = target_url
+                cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
 
     if target_url:
         _git(["remote", "remove", "origin"])
@@ -374,13 +396,27 @@ def run_github_sync(root_dir: Path, repo_url: str = "", commit_msg: str = "") ->
         idx_src = port_dir / "index.html"
         if idx_src.exists():
             shutil.copy2(idx_src, docs_dir / "index.html")
-        live_src = port_dir / "portfolio_live.json"
-        if live_src.exists():
+        # Fix: studio_dashboard.py writes portfolio_live_data.json; check both filenames!
+        live_candidates = [port_dir / "portfolio_live_data.json", port_dir / "portfolio_live.json"]
+        live_src = next((p for p in live_candidates if p.exists()), None)
+        if live_src is not None:
             live_obj = json.loads(live_src.read_text(encoding="utf-8"))
             media_root = docs_dir / "media"
             media_root.mkdir(parents=True, exist_ok=True)
             copied_media = 0
             for w in live_obj.get("works", []):
+                # Rewrite cover image if it uses /api/media?path=
+                img_u = str(w.get("image", ""))
+                if img_u.startswith("/api/media?path="):
+                    rel_p = unquote(img_u.split("path=", 1)[1])
+                    abs_src = root_dir / "projects" / rel_p
+                    if abs_src.exists() and abs_src.is_file():
+                        dst_rel = Path(rel_p)
+                        dst_abs = media_root / dst_rel
+                        dst_abs.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(abs_src, dst_abs)
+                        w["image"] = "./media/" + str(dst_rel).replace("\\", "/")
+                        copied_media += 1
                 for key in ("renders", "drawings", "diagramPack"):
                     for item in w.get(key, []):
                         src_url = str(item.get("src", ""))
@@ -394,9 +430,14 @@ def run_github_sync(root_dir: Path, repo_url: str = "", commit_msg: str = "") ->
                                 shutil.copy2(abs_src, dst_abs)
                                 item["src"] = "./media/" + str(dst_rel).replace("\\", "/")
                                 copied_media += 1
-            (docs_dir / "portfolio_live.json").write_text(json.dumps(live_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            live_json_txt = json.dumps(live_obj, ensure_ascii=False, indent=2)
+            (docs_dir / "portfolio_live.json").write_text(live_json_txt, encoding="utf-8")
+            (docs_dir / "portfolio_live_data.json").write_text(live_json_txt, encoding="utf-8")
             logs.append(f"GitHub Pages용 /docs 동기화 완료 (작품 {len(live_obj.get('works', []))}개 · 이미지 {copied_media}장 포함)")
-    _git(["add", ".gitignore", "docs/", "portfolio/", "studio/", "style_dna_vault.json", "studio_milestones.json"])
+        else:
+            logs.append("안내: 아직 발행된 포트폴리오 데이터(portfolio_live_data.json)가 없습니다. 먼저 '🚀 포트폴리오 발행'을 눌러주세요.")
+    _git(["add", "-A", "docs/"])
+    _git(["add", ".gitignore", "portfolio/", "studio/", "style_dna_vault.json", "studio_milestones.json"])
     rc_c, out_c = _git(["commit", "-m", msg])
     logs.append(f"git commit (rc={rc_c}): {out_c[:200]}")
 
