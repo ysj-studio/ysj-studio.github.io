@@ -352,7 +352,16 @@ def apply_render_slots(project_dir: Path, assignments: list[dict], rebuild_ppt: 
     renamed = []
     diag_dir = rdir / "diagrams"
     for tmp, role in tmp_moves:
-        if role.startswith("diag_"):
+        if role == "01_hero":
+            hero_dir = rdir / "01_hero"
+            hero_dir.mkdir(parents=True, exist_ok=True)
+            for old_h in hero_dir.iterdir():
+                if old_h.is_file():
+                    old_h.unlink()
+            dst = hero_dir / f"hero_cover{tmp.suffix.lower()}"
+            tmp.rename(dst)
+            renamed.append(f"01_hero/{dst.name} [대표표지 고정]")
+        elif role.startswith("diag_"):
             diag_dir.mkdir(parents=True, exist_ok=True)
             slot_name = role[5:]
             dst = diag_dir / f"{slot_name}{tmp.suffix.lower()}"
@@ -1145,13 +1154,20 @@ def publish_project_to_portfolio(project_dir: Path) -> dict:
         if imgs:
             def hero_priority(fp: Path) -> tuple[int, float]:
                 n = fp.name.lower()
-                if n.startswith("hero_exterior"): pri = 0
-                elif n.startswith("aerial"): pri = 1
-                elif n.startswith("hero_render"): pri = 2
-                elif "diagram" in n: pri = 9
+                parent_n = fp.parent.name.lower()
+                if parent_n in ("01_hero", "hero"):
+                    pri = -1
+                elif any(k in n for k in ("site_plan", "siteplan", "배치도", "diagram", "01_site", "02_mass", "03_bubble", "04_exploded", "05_iso", "material_spec", "plan_ref")):
+                    pri = 9
+                elif n.startswith("hero_exterior"):
+                    pri = 0
+                elif n.startswith("aerial"):
+                    pri = 1
+                elif n.startswith("hero_render"):
+                    pri = 2
                 else:
                     cls = classify_arch_image(fp.read_bytes())
-                    pri = {"exterior": 0, "aerial": 1, "landscape": 3, "interior": 4, "diagram": 9}.get(cls, 5)
+                    pri = {"exterior": 2, "aerial": 3, "landscape": 4, "interior": 5, "diagram": 9}.get(cls, 6)
                 return (pri, -fp.stat().st_mtime)
             chosen = sorted(imgs, key=hero_priority)[0]
             try:
@@ -1557,7 +1573,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <div class="brand">
     <div class="brand-dot"></div>
     <h1>YSJ STUDIO</h1>
-    <span>v9.6 · Live Profile Editor</span>
+    <span>v9.6.2 · 01_hero Cover Lock</span>
   </div>
   <nav class="ws-tabs" aria-label="워크스페이스 전환">
     <button class="ws-tab" data-ws="plan" onclick="switchWorkspace('plan')">📐 기획 · 제안</button>
@@ -3322,6 +3338,7 @@ async function openSlotModal() {
         <div style="padding:8px;display:flex;flex-direction:column;gap:5px;">
           <div style="font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${it.name}</div>
           <select onchange="currentSlots[${idx}].role=this.value" style="font-size:11.5px;padding:4px 6px;">
+            <option value="01_hero">⭐ 대표 메인 표지 고정 (01_hero/)</option>
             <option value="exterior" ${it.role==='exterior'?'selected':''}>🏛 외부 메인 투시도</option>
             <option value="aerial" ${it.role==='aerial'?'selected':''}>🦅 광역·저공 조감도</option>
             <option value="diagram" ${it.role==='diagram'?'selected':''}>📐 건축 다이어그램</option>
