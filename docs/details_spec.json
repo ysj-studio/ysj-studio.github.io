@@ -1,0 +1,126 @@
+{
+  "ui_labels": {
+    "applied_rooms_prefix": "적용실: ",
+    "total_thickness_prefix": "TOTAL ",
+    "scale_note": "SCALE 1:10"
+  },
+  "hatch_keywords": {
+    "concrete": ["콘크리트", "concrete", "대각선 교차해치"],
+    "insulation": ["단열", "insulation", "직각 교차해치"],
+    "solid": ["솔리드", "solid", "대각선으로 위쪽", "수직"],
+    "diagonal": ["사선", "diagonal", "대각선으로 아래쪽"],
+    "air": ["수평", "horizontal", "투명"]
+  },
+  "details": [
+    {
+      "code": "F01",
+      "title": "폴리싱 콘크리트 바닥",
+      "applied_rooms": "로비, 전시실",
+      "total_label": "THK 155mm",
+      "layers": [
+        {
+          "name": "표면 강화제",
+          "thickness_mm": 5,
+          "thickness_label": "THK 5mm",
+          "hatch_hint": "solid"
+        },
+        {
+          "name": "RC 슬래브",
+          "thickness_mm": 150,
+          "thickness_label": "THK 150mm",
+          "hatch_hint": "concrete"
+        }
+      ]
+    },
+    {
+      "code": "W01",
+      "title": "내부 경량칸막이 벽",
+      "applied_rooms": "사무실, 복도",
+      "total_label": "THK 125mm",
+      "layers": [
+        {
+          "name": "석고보드 2P",
+          "thickness_mm": 25,
+          "thickness_label": "THK 25mm",
+          "hatch_hint": "diagonal"
+        },
+        {
+          "name": "스터드 및 흡음단열재",
+          "thickness_mm": 75,
+          "thickness_label": "THK 75mm",
+          "hatch_hint": "insulation"
+        },
+        {
+          "name": "석고보드 2P",
+          "thickness_mm": 25,
+          "thickness_label": "THK 25mm",
+          "hatch_hint": "diagonal"
+        }
+      ]
+    },
+    {
+      "code": "C01",
+      "title": "석고보드 평천장",
+      "applied_rooms": "일반실",
+      "total_label": "THK 219mm+",
+      "layers": [
+        {
+          "name": "RC 슬래브",
+          "thickness_mm": 150,
+          "thickness_label": "기존 슬래브",
+          "hatch_hint": "concrete"
+        },
+        {
+          "name": "달대 및 경량철골 틀 공간",
+          "thickness_mm": 200,
+          "thickness_label": "THK 200mm",
+          "hatch_hint": "air"
+        },
+        {
+          "name": "석고보드 THK9.5 2겹",
+          "thickness_mm": 19,
+          "thickness_label": "THK 19mm",
+          "hatch_hint": "solid"
+        }
+      ]
+    },
+    {
+      "code": "B01",
+      "title": "기초 매트 바닥 단면",
+      "applied_rooms": "최하층",
+      "total_label": "THK 510mm",
+      "layers": [
+        {
+          "name": "보호모르타르",
+          "thickness_mm": 50,
+          "thickness_label": "THK 50mm",
+          "hatch_hint": "diagonal"
+        },
+        {
+          "name": "기초 RC 슬래브",
+          "thickness_mm": 300,
+          "thickness_label": "THK 300mm",
+          "hatch_hint": "concrete"
+        },
+        {
+          "name": "방수 및 압출법단열재",
+          "thickness_mm": 100,
+          "thickness_label": "THK 100mm",
+          "hatch_hint": "insulation"
+        },
+        {
+          "name": "비닐 2겹",
+          "thickness_mm": 2,
+          "thickness_label": "2겹",
+          "hatch_hint": "solid"
+        },
+        {
+          "name": "버림콘크리트",
+          "thickness_mm": 60,
+          "thickness_label": "THK 60mm",
+          "hatch_hint": "concrete"
+        }
+      ]
+    }
+  ]
+}

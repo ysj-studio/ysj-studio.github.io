@@ -1,0 +1,48 @@
+{
+  "doc_title": "test.0002",
+  "title_block_name": "A1 미터법 : A1 미터법",
+  "sheet_ids": [
+    370850
+  ],
+  "view_ids": [
+    370560
+  ],
+  "viewport_ids": [
+    370865
+  ],
+  "sheet": {
+    "view_name": "DETAIL_STD_4TYPES",
+    "sheet_id": 370850,
+    "sheet_number": "A204",
+    "sheet_name": "STANDARD DETAIL DRAWINGS",
+    "view_id": 370560,
+    "scale": 10,
+    "viewport_id": 370865,
+    "viewport_center_mm": [
+      351.8,
+      301.0
+    ]
+  },
+  "used_filled_region_types": [
+    {
+      "id": 300,
+      "name": "대각선 교차해치"
+    },
+    {
+      "id": 3332,
+      "name": "대각선으로 아래쪽"
+    },
+    {
+      "id": 3336,
+      "name": "대각선으로 위쪽"
+    },
+    {
+      "id": 3340,
+      "name": "수평"
+    },
+    {
+      "id": 3348,
+      "name": "직각 교차해치"
+    }
+  ]
+}

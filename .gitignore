@@ -1,0 +1,20 @@
+# YSJ STUDIO Architecture-Safe .gitignore (Large BIM/CAD/3D binaries excluded)
+*.rvt
+*.rfa
+*.rte
+*.dwg
+*.dxf
+*.bak
+*.3dm
+*.3dmbak
+*.stl
+*.obj
+*.fbx
+*.psd
+*.ai
+*.mp4
+*.mov
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

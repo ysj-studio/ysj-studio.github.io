@@ -1,0 +1,31 @@
+{
+  "title": "최종 마감",
+  "target_date": "2027-01-21",
+  "steps": [
+    {
+      "id": "m1",
+      "label": "대지분석 심화 & Figure-Ground 완료",
+      "done": true
+    },
+    {
+      "id": "m2",
+      "label": "사례조사 비교표 & 프로그램 면적표 확정",
+      "done": false
+    },
+    {
+      "id": "m3",
+      "label": "Revit BIM 모델링 & 평·입·단면도 CAD 정리",
+      "done": false
+    },
+    {
+      "id": "m4",
+      "label": "필수 다이어그램 5종 & 메인 투시도 제작",
+      "done": false
+    },
+    {
+      "id": "m5",
+      "label": "A4 설계 제안서 & A0 전시 패널 최종 출력",
+      "done": false
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "doc_title": "test.0002",
+  "title_block_name": "A1 미터법 : A1 미터법",
+  "title_block_id": 4428,
+  "sheet_ids": [
+    370081,
+    370117,
+    370173,
+    370210,
+    370238
+  ],
+  "view_ids": [
+    370096,
+    370107,
+    370135,
+    370145,
+    370155,
+    370165,
+    370193,
+    370202,
+    370229
+  ],
+  "viewport_ids": [
+    370106,
+    370132,
+    370188,
+    370189,
+    370190,
+    370191,
+    370225,
+    370226,
+    370253
+  ],
+  "sheets": [
+    {
+      "views": [
+        {
+          "viewport_id": 370106,
+          "crop_mm": [
+            10600.0,
+            8200.0
+          ],
+          "scale": 25,
+          "center_mm": [
+            351.8,
+            301.0
+          ],
+          "view_name": "1F_PLAN_DOC",
+          "view_id": 370096,
+          "source_view_id": 312
+        }
+      ],
+      "sheet_id": 370081,
+      "sheet_number": "A101",
+      "sheet_name": "1F FLOOR PLAN"
+    },
+    {
+      "views": [
+        {
+          "viewport_id": 370132,
+          "crop_mm": [
+            10600.0,
+            8200.0
+          ],
+          "scale": 25,
+          "center_mm": [
+            351.8,
+            301.0
+          ],
+          "view_name": "2F_PLAN_DOC",
+          "view_id": 370107,
+          "source_view_id": 695
+        }
+      ],
+      "sheet_id": 370117,
+      "sheet_number": "A102",
+      "sheet_name": "2F FLOOR PLAN"
+    },
+    {
+      "views": [
+        {
+          "viewport_id": 370188,
+          "crop_mm": [
+            10600.0,
+            11000.0
+          ],
+          "scale": 75,
+          "center_mm": [
+            194.6,
+            429.5
+          ],
+          "view_name": "ELEV_1_DOC",
+          "view_id": 370135,
+          "source_view_id": 8157
+        },
+        {
+          "viewport_id": 370189,
+          "crop_mm": [
+            8200.0,
+            11000.0
+          ],
+          "scale": 75,
+          "center_mm": [
+            508.9,
+            429.5
+          ],
+          "view_name": "ELEV_2_DOC",
+          "view_id": 370145,
+          "source_view_id": 8176
+        },
+        {
+          "viewport_id": 370190,
+          "crop_mm": [
+            10600.0,
+            11000.0
+          ],
+          "scale": 75,
+          "center_mm": [
+            194.6,
+            172.5
+          ],
+          "view_name": "ELEV_3_DOC",
+          "view_id": 370155,
+          "source_view_id": 8201
+        },
+        {
+          "viewport_id": 370191,
+          "crop_mm": [
+            8200.0,
+            11000.0
+          ],
+          "scale": 75,
+          "center_mm": [
+            508.9,
+            172.5
+          ],
+          "view_name": "ELEV_4_DOC",
+          "view_id": 370165,
+          "source_view_id": 8237
+        }
+      ],
+      "sheet_id": 370173,
+      "sheet_number": "A201",
+      "sheet_name": "ELEVATIONS"
+    },
+    {
+      "views": [
+        {
+          "viewport_id": 370225,
+          "scale": 50,
+          "center_mm": [
+            194.6,
+            301.0
+          ],
+          "view_name": "SECTION_X_DOC",
+          "view_id": 370193,
+          "crop_mm": [
+            10600.0,
+            11000.0
+          ]
+        },
+        {
+          "viewport_id": 370226,
+          "scale": 50,
+          "center_mm": [
+            508.9,
+            301.0
+          ],
+          "view_name": "SECTION_Y_DOC",
+          "view_id": 370202,
+          "crop_mm": [
+            8200.0,
+            11000.0
+          ]
+        }
+      ],
+      "sheet_id": 370210,
+      "sheet_number": "A301",
+      "sheet_name": "BUILDING SECTIONS"
+    },
+    {
+      "views": [
+        {
+          "viewport_id": 370253,
+          "display_style": "ShadingWithEdges",
+          "scale": 50,
+          "center_mm": [
+            351.8,
+            301.0
+          ],
+          "view_name": "3D_AERIAL_DOC",
+          "view_id": 370229,
+          "crop_mm": [
+            11766.3,
+            14975.2
+          ]
+        }
+      ],
+      "sheet_id": 370238,
+      "sheet_number": "A401",
+      "sheet_name": "3D AERIAL VIEW"
+    }
+  ]
+}
