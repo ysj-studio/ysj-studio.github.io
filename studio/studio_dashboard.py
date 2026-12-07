@@ -19,6 +19,7 @@ import cad_sync_engine as cad_sync
 import revit_lod300_context as revit_lod
 import studio_v9_addons as v9_addons
 import cad_to_3d_engine as cad23d
+import pro_practice_engine as pro_prac
 import webbrowser
 import shutil
 import zipfile
@@ -1573,7 +1574,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <div class="brand">
     <div class="brand-dot"></div>
     <h1>YSJ STUDIO</h1>
-    <span>v9.6.2 · 01_hero Cover Lock</span>
+    <span>v10.0.1 · Pro Practice Suite</span>
   </div>
   <nav class="ws-tabs" aria-label="워크스페이스 전환">
     <button class="ws-tab" data-ws="plan" onclick="switchWorkspace('plan')">📐 기획 · 제안</button>
@@ -1927,6 +1928,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <div style="margin-bottom:10px;padding:9px 11px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;background:var(--surface);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
           <span style="font-size:11.5px;font-weight:700;color:var(--ink);">⚡ Pro BIM↔CAD 디테일 &amp; 최종 동기화 <span style="font-weight:500;color:var(--muted);">(2단 보호 XREF · 주변현황 3D · LOD300)</span></span>
+          <button class="mini" onclick="openPracticeModal()" title="실시설계 도면목록·재료마감표 엑셀, 특기시방서 초안, 세움터 3단계 체크리스트">🏛 실무 도서·세움터</button>
           <button class="mini primary" onclick="openCad3dModal()" title="DWG/DXF/PDF/이미지를 올려 Rhino·SketchUp·Revit 3D로 자동 변환">📐 도면→3D 빠른 모델링</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
@@ -3946,6 +3948,69 @@ function skipJarvisBoot() {
   setTimeout(tick, 120);
 })();
 
+let practiceStages = null;
+let curPracStage = 'permit';
+async function openPracticeModal() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) { alert('먼저 좌측에서 프로젝트를 선택해 주세요.'); return; }
+  document.getElementById('practiceModal').classList.add('open');
+  const res = await api('/api/studio/practice-checklist-load', { project_path: p.path });
+  if (res && res.ok) {
+    practiceStages = res.stages;
+    switchPracticeStage(curPracStage);
+  }
+}
+function closePracticeModal() { document.getElementById('practiceModal').classList.remove('open'); }
+function switchPracticeStage(st) {
+  curPracStage = st;
+  document.querySelectorAll('.prac-tab').forEach(b => b.classList.toggle('primary', b.dataset.st === st));
+  renderPracticeChecklist();
+}
+function renderPracticeChecklist() {
+  if (!practiceStages || !practiceStages[curPracStage]) return;
+  const stageObj = practiceStages[curPracStage];
+  const items = stageObj.items || [];
+  const doneCnt = items.filter(x => x.done).length;
+  const pct = items.length ? Math.round(doneCnt * 100 / items.length) : 0;
+  document.getElementById('pracPctBadge').textContent = `${stageObj.title} · ${doneCnt}/${items.length} (${pct}%)`;
+  document.getElementById('practiceCheckBody').innerHTML = items.map((it, idx) => `
+    <label style="display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;">
+      <input type="checkbox" ${it.done ? 'checked' : ''} onchange="togglePracticeItem(${idx}, this.checked)" style="margin-top:2px;"/>
+      <span style="flex:1;color:${it.done ? 'var(--muted)' : 'var(--ink)'};text-decoration:${it.done ? 'line-through' : 'none'};">
+        <strong style="color:var(--accent);">[${it.cat}]</strong> ${it.name}
+        <span style="display:block;font-size:10.5px;color:var(--muted);">담당: ${it.owner}</span>
+      </span>
+    </label>`).join('');
+}
+async function togglePracticeItem(idx, checked) {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p || !practiceStages) return;
+  practiceStages[curPracStage].items[idx].done = checked;
+  renderPracticeChecklist();
+  await api('/api/studio/practice-checklist-save', { project_path: p.path, stages: practiceStages });
+}
+async function runPracticeExcel() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  document.getElementById('practiceStatus').textContent = '⏳ 실시설계 도면목록표 · 재료마감표 Excel 생성 중...';
+  const res = await api('/api/studio/practice-excel', { project_path: p.path });
+  if (res && res.ok) {
+    document.getElementById('practiceStatus').textContent = '✓ 생성 완료: ' + res.path;
+    showToast('✓ 도면목록표·재료마감표 엑셀 생성 완료!', 'ok');
+  }
+}
+async function runPracticeSpec() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  document.getElementById('practiceStatus').textContent = '⏳ 건축공사 특기시방서 초안 생성 중...';
+  const res = await api('/api/studio/practice-spec', { project_path: p.path });
+  if (res && res.ok) {
+    document.getElementById('practiceStatus').textContent = '✓ 생성 완료: ' + res.md_path;
+    showToast('✓ 특기시방서 초안 생성 완료!', 'ok');
+    openPromptModal('📝 건축공사 특기시방서 초안 (05_output/practice/)', res.preview || '');
+  }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   loadMilestones();
   const savedTab = localStorage.getItem('ysj_ws_tab') || 'bim';
@@ -4101,6 +4166,29 @@ window.addEventListener('DOMContentLoaded', () => {
       <button class="mini" onclick="closeProjDataModal()">취소</button>
       <button class="mini primary" onclick="saveProjDataModal()">💾 저장 &amp; 전체 반영</button>
     </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="practiceModal" onclick="if(event.target===this)closePracticeModal()">
+  <div class="modal-box" style="max-width:740px;max-height:88vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <strong style="font-size:14px;">🏛 건축사사무소 실무 도서 · 세움터 행정 3단계 (v10.0)</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="mini primary" onclick="runPracticeExcel()">📊 도면목록·마감표 엑셀</button>
+        <button class="mini primary" onclick="runPracticeSpec()">📝 특기시방서 초안</button>
+        <button class="mini" onclick="openSubFolder('05_output/practice')">📂 폴더 열기</button>
+        <button class="mini" onclick="closePracticeModal()">닫기</button>
+      </div>
+    </div>
+    <div id="practiceStatus" style="font-size:11.5px;color:var(--accent);margin-bottom:8px;font-weight:600;">국토부 [별표 2] 실시설계 도서 기준 &amp; 세움터 건축허가·착공·사용승인 필수 서류 관리</div>
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button class="mini primary prac-tab" data-st="permit" onclick="switchPracticeStage('permit')">1. 건축허가·신고</button>
+      <button class="mini prac-tab" data-st="start" onclick="switchPracticeStage('start')">2. 착공신고</button>
+      <button class="mini prac-tab" data-st="approval" onclick="switchPracticeStage('approval')">3. 사용승인(준공)</button>
+      <span id="pracPctBadge" style="margin-left:auto;font-size:11.5px;font-weight:700;color:var(--ink);">진행률: 0%</span>
+    </div>
+    <div id="practiceCheckBody" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);"></div>
   </div>
 </div>
 
@@ -4362,6 +4450,26 @@ class StudioHandler(BaseHTTPRequestHandler):
             sp_p.write_text(json.dumps(sp, ensure_ascii=False, indent=2), encoding="utf-8")
             rg_p.write_text(json.dumps(rg, ensure_ascii=False, indent=2), encoding="utf-8")
             self._send_json({"ok": True})
+            return
+
+        if p == "/api/studio/practice-checklist-load":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(pro_prac.load_permit_checklist(pdir) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/practice-checklist-save":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(pro_prac.save_permit_checklist(pdir, data.get("stages") or {}) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/practice-excel":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(pro_prac.generate_practice_excel(pdir) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/practice-spec":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(pro_prac.generate_spec_draft(pdir) if pdir.exists() else {"ok": False})
             return
 
         if p == "/api/studio/plan-inspect":
