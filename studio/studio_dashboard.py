@@ -20,6 +20,9 @@ import revit_lod300_context as revit_lod
 import studio_v9_addons as v9_addons
 import cad_to_3d_engine as cad23d
 import pro_practice_engine as pro_prac
+import design_detail_engine as dde
+import competition_panel_engine as comp_panel
+import thesis_workflow_engine as thesis_eng
 import webbrowser
 import shutil
 import zipfile
@@ -926,26 +929,63 @@ def scan_projects() -> list[dict]:
             except Exception:
                 pass
 
+        proj_mode = "full"
+        is_completed = False
+        if spec_path.exists():
+            try:
+                _sp2 = json.loads(spec_path.read_text(encoding="utf-8"))
+                proj_mode = _sp2.get("project_mode") or "full"
+                is_completed = bool(_sp2.get("completed", False))
+            except Exception:
+                pass
+        published_codes = set()
+        if PORTFOLIO_LIVE_JSON.exists():
+            try:
+                _pl = json.loads(PORTFOLIO_LIVE_JSON.read_text(encoding="utf-8"))
+                published_codes = {w.get("code") for w in _pl.get("works", [])}
+            except Exception:
+                pass
+
         ppt_files = list((p / "05_output").glob("*.pptx")) if (p / "05_output").exists() else []
+        panel_files = list((p / "05_output" / "panels").glob("*")) if (p / "05_output" / "panels").exists() else []
+        has_cad = (p / "02_cad").exists() and any(f.is_file() and f.suffix.lower() in {".png", ".jpg", ".dxf", ".dwg", ".svg"} for f in (p / "02_cad").rglob("*"))
+        has_render = (p / "04_render").exists() and any(f.is_file() and f.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"} for f in (p / "04_render").rglob("*"))
+        has_panel_or_ppt = (len(ppt_files) > 0) or (len(panel_files) > 0)
+        has_pub = p.name in published_codes
+
         checks = {
             "spec": spec_path.exists(),
             "law": (p / "01_site" / "law_snapshot.json").exists(),
             "site": (p / "01_site" / "site_analysis.md").exists(),
-            "cad": (p / "02_cad" / "revit_base").exists() and any((p / "02_cad" / "revit_base").glob("*")),
+            "cad": has_cad,
             "qto": (p / "03_revit" / "qto.csv").exists(),
             "qa": (p / "03_revit" / "qa_selfheal_report.md").exists(),
-            "d5": (p / "04_render" / "d5_scene_recipe.md").exists(),
-            "ppt": len(ppt_files) > 0,
+            "d5": has_render or (p / "04_render" / "d5_scene_recipe.md").exists(),
+            "ppt": has_panel_or_ppt,
         }
-        done = sum(1 for v in checks.values() if v)
+        if is_completed:
+            pct = 100
+        elif proj_mode == "archive":
+            sub = [spec_path.exists(), has_render, has_pub]
+            pct = round(sum(1 for v in sub if v) / len(sub) * 100)
+        elif proj_mode == "remaster":
+            sub = [spec_path.exists(), has_cad, has_render, has_panel_or_ppt, has_pub]
+            pct = round(sum(1 for v in sub if v) / len(sub) * 100)
+        else:
+            done = sum(1 for v in checks.values() if v)
+            pct = round(done / len(checks) * 100)
+
         out.append({
             "id": p.name,
             "name": display_name,
             "address": address,
             "spec_meta": spec_meta,
+            "project_mode": proj_mode,
+            "completed": is_completed,
             "path": str(p),
             "checks": checks,
-            "progress_pct": round(done / len(checks) * 100),
+            "progress_pct": pct,
+            "wall_detail": (json.loads(spec_path.read_text(encoding="utf-8")).get("wall_detail") if spec_path.exists() else None),
             "metrics": read_reg_and_budget(p),
             "previews": find_preview_images(p, display_name),
         })
@@ -1230,17 +1270,41 @@ def publish_project_to_portfolio(project_dir: Path) -> dict:
                 "slot": slot_key or dp.stem,
                 "label": slot_label_map.get(slot_key, dp.stem),
                 "name": dp.name,
-                "src": f"/api/media?path={quote(rel)}",
+                "src": f"/api/media?path={quote(rel)}&v={int(dp.stat().st_mtime)}",
             })
     r_dir = project_dir / "04_render"
     if r_dir.exists():
         r_imgs = [p for p in sorted(r_dir.rglob("*"), key=lambda x: x.stat().st_mtime, reverse=True) if p.is_file() and p.suffix.lower() in exts]
         for im_p in r_imgs[:6]:
             rel = str(im_p.relative_to(PROJECTS_DIR)).replace("\\", "/")
-            work_entry["renders"].append({"name": im_p.name, "src": f"/api/media?path={quote(rel)}"})
+            work_entry["renders"].append({"name": im_p.name, "src": f"/api/media?path={quote(rel)}&v={int(im_p.stat().st_mtime)}"})
     for im_p in cad_sync.get_prioritized_drawings(project_dir, limit=6):
         rel = str(im_p.relative_to(PROJECTS_DIR)).replace("\\", "/")
-        work_entry["drawings"].append({"name": im_p.name, "src": f"/api/media?path={quote(rel)}"})
+        mv = int(im_p.stat().st_mtime)
+        work_entry["drawings"].append({"name": im_p.name, "src": f"/api/media?path={quote(rel)}&v={mv}"})
+
+    # Lv.4 Practice Sheets (Window Schedule SVG, Material Board SVG, Solar Envelope SVG) + Summary Table
+    work_entry["practiceSheets"] = []
+    prac_dir = project_dir / "05_output" / "practice"
+    cand_svgs = []
+    if prac_dir.exists():
+        cand_svgs.extend(sorted(prac_dir.glob("*창호일람표*.svg")))
+    for extra_svg in (project_dir / "04_render" / "material_spec_board.svg", project_dir / "01_site" / "solar_daylight_envelope.svg"):
+        if extra_svg.exists():
+            cand_svgs.append(extra_svg)
+    for sp in cand_svgs[:4]:
+        rel = str(sp.relative_to(PROJECTS_DIR)).replace("\\", "/")
+        mv = int(sp.stat().st_mtime)
+        lbl = "창호일람표 (A-501)" if "창호일람표" in sp.name else ("재료·마감 스펙 보드" if "material" in sp.name else "일조·사선 단면 검토")
+        work_entry["practiceSheets"].append({"name": lbl, "src": f"/api/media?path={quote(rel)}&v={mv}"})
+    try:
+        pmeta = pro_prac._extract_project_meta(project_dir)
+        work_entry["practiceSummary"] = {
+            "windows": pmeta.get("windows_doors", [])[:6],
+            "rooms": pmeta.get("rooms", [])[:6],
+        }
+    except Exception:
+        pass
 
     live_data = {"works": []}
     if PORTFOLIO_LIVE_JSON.exists():
@@ -1346,13 +1410,50 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ARCH STUDIO v5.0 Endgame — Lv.1~17 Master Cockpit</title>
+<title>YSJ STUDIO v14.0 — Architectural Graphite Workstation</title>
 <style>
   :root[data-theme="dark"] {
-    --bg: #111113; --panel: #18181C; --surface: #212127; --border: #2C2C35;
-    --ink: #F4F4F5; --muted: #9CA3AF; --accent: #E08A3C; --accent-dark: #C57228;
-    --ok: #22C55E; --ok-bg: rgba(34, 197, 94, 0.13); --warn: #F59E0B; --console-bg: #0A0A0C;
+    --bg: #0D1015; --panel: #151A22; --surface: #1B212C; --border: #262E3B;
+    --ink: #E6EDF3; --muted: #8B949E; --accent: #E08A3C; --accent-dark: #C57228;
+    --ok: #22C55E; --ok-bg: rgba(34, 197, 94, 0.12); --warn: #F59E0B; --console-bg: #080A0E;
   }
+  .pro-dock-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .pro-engine-card {
+    text-align: left; padding: 11px 12px; border-radius: 5px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .pro-engine-card:hover { border-color: var(--accent); background: rgba(224,138,60,0.08); }
+  .pro-engine-num { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: var(--accent); font-weight: 700; letter-spacing: 0.6px; }
+  .pro-engine-title { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .pro-engine-sub { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+  .pipe-tab-strip { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 8px; overflow-x: auto; }
+  .pipe-tab {
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 7px 14px;
+    cursor: pointer; white-space: nowrap; transition: color 0.15s, border-color 0.15s;
+  }
+  .pipe-tab:hover { color: var(--ink); }
+  .pipe-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .pipe-pane { display: none; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .pipe-pane.active { display: grid; }
+  .pipe-action {
+    padding: 9px 10px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s;
+  }
+  .pipe-action:hover { border-color: var(--accent); }
+  .pipe-action.primary { border-color: var(--accent); background: rgba(224,138,60,0.14); color: var(--ink); }
+  .pipe-action small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .cmdk-trigger {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    font-size: 11.5px; cursor: pointer; min-width: 175px; justify-content: space-between;
+  }
+  .cmdk-trigger:hover { border-color: var(--accent); color: var(--ink); }
+  .cmdk-kbd { font-family: ui-monospace, Consolas, monospace; font-size: 10px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 3px; color: var(--muted); }
+  @media (max-width: 1100px) { .pro-dock-grid, .pipe-pane { grid-template-columns: repeat(2, 1fr); } }
   :root[data-theme="light"] {
     --bg: #F9FAFB; --panel: #FFFFFF; --surface: #F3F4F6; --border: #E5E7EB;
     --ink: #1F2937; --muted: #6B7280; --accent: #E08A3C; --accent-dark: #C57228;
@@ -1574,13 +1675,16 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <div class="brand">
     <div class="brand-dot"></div>
     <h1>YSJ STUDIO</h1>
-    <span>v11.0 · Pro Practice Suite</span>
+    <span>v14.0 · Graphite Workstation</span>
   </div>
   <nav class="ws-tabs" aria-label="워크스페이스 전환">
     <button class="ws-tab" data-ws="plan" onclick="switchWorkspace('plan')">📐 기획 · 제안</button>
     <button class="ws-tab active" data-ws="bim" onclick="switchWorkspace('bim')">🏗 설계 · BIM</button>
     <button class="ws-tab" data-ws="visual" onclick="switchWorkspace('visual')">🎨 시각화 · 패널</button>
   </nav>
+  <button class="cmdk-trigger" onclick="openCmdPalette()" title="빠른 명령 검색 (Ctrl+K)">
+    <span>🔍 기능·도구 빠른 검색...</span><span class="cmdk-kbd">Ctrl K</span>
+  </button>
   <div class="status-bar">
     <button class="dday-pill" id="ddayBadge" onclick="openMilestoneModal()" title="클릭해서 마감 일정 및 체크리스트 수정"><span class="dday-dot"></span><span id="ddayText">최종 마감 D-45</span></button>
     <div id="statusBar" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
@@ -1633,10 +1737,17 @@ HTML_PAGE = r"""<!DOCTYPE html>
         <button class="mini" style="flex:1;" onclick="runAction('open-folder')">폴더 열기</button>
         <button class="mini" style="flex:1;" onclick="runSnapshot()">스냅샷 백업(ZIP)</button>
       </div>
-      <div style="display:flex;gap:6px;margin-top:6px;">
-        <button class="mini" onclick="openProjDataModal()" title="프로젝트명·대지주소·용도지역·면적·건폐율·용적률 직접 수정">✏ 데이터 수정</button>
-        <button class="mini primary" style="flex:1;" onclick="runAction('publish-portfolio')">🚀 포트폴리오 발행</button>
-        <button class="mini" onclick="runAction('open-portfolio-folder')" title="C:\revit-ai\portfolio 열기">배포 폴더</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+        <button class="mini primary" style="white-space:nowrap;" onclick="runAction('publish-portfolio')">🚀 포트폴리오 발행</button>
+        <button class="mini" style="white-space:nowrap;background:#0f766e;color:#fff;border-color:#0f766e;" onclick="runOneClickPublishPush()" title="포트폴리오 발행 + GitHub 모바일 웹 즉시 반영을 한 번에 실행">⚡ 발행+웹배포</button>
+        <select id="projModeSel" onchange="updateProjectStatus({project_mode: this.value})" title="프로젝트 성격에 맞춰 진행률 기준을 자동 조정" style="width:100%;font-size:11.5px;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);">
+          <option value="full">🏗 풀설계</option>
+          <option value="remaster">✨ 작품 리마스터</option>
+          <option value="archive">📁 포폴전용</option>
+        </select>
+        <button class="mini" id="projDoneBtn" style="white-space:nowrap;" onclick="toggleProjectCompleted()" title="완료된 프로젝트를 100% 완료 상태로 잠금/해제">✓ 완료(100%)</button>
+        <button class="mini" style="white-space:nowrap;" onclick="openProjDataModal()" title="프로젝트명·대지주소·용도지역·면적·건폐율·용적률 직접 수정">✏ 데이터 수정</button>
+        <button class="mini" style="white-space:nowrap;" onclick="runAction('open-portfolio-folder')" title="C:\revit-ai\portfolio 열기">📂 배포 폴더</button>
       </div>
     </div>
 
@@ -1740,6 +1851,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
           <div class="gauge-head"><span>용적률 (FAR)</span><strong id="farText">-</strong></div>
           <div class="gauge-bar"><div id="farFill" class="gauge-fill" style="width:0%"></div></div>
         </div>
+        <div class="gauge-box" id="uValTelemetryBox">
+          <div class="gauge-head"><span>외벽 단열 (U-Value)</span><strong id="uValText" style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--ok);">미설정</strong></div>
+          <div class="gauge-bar"><div id="uValFill" class="gauge-fill" style="width:0%;background:#22c55e;"></div></div>
+        </div>
         <div class="budget-strip">
           <div>
             <div style="font-size:10.5px;color:var(--muted);">개산 공사비 (<span id="gfaLabel">-</span>)</div>
@@ -1757,7 +1872,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
     <div class="card">
       <div class="card-title">
-        <span>■ 전국 범용 원클릭 자동화 제어판 (Lv.1~11)</span>
+        <span>■ PRECISION COMMAND DOCK</span>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button class="mini" onclick="openSiteExternal('map')" title="입력 주소 카카오맵 위성/로드뷰">🗺 지도</button>
           <button class="mini" onclick="openSiteExternal('law')" title="선택 지자체 도시계획조례 바로 검색">⚖ 조례</button>
@@ -1888,28 +2003,79 @@ HTML_PAGE = r"""<!DOCTYPE html>
       </div>
 
       </details>
-      <div class="btn-row" id="pipelineBtnRow">
-        <button class="act-btn" data-act="run-site" data-label="1. 법규·조례 검산" onclick="runAction('run-site')">1. 법규·조례 검산</button>
-        <button class="act-btn" data-act="qa-audit" data-label="2. QA 검수" onclick="runAction('qa-audit')">2. QA 검수</button>
-        <button class="act-btn" data-act="qa-heal" data-label="2b. QA 자동 치유" onclick="runAction('qa-heal')">2b. QA 자동 치유</button>
-        <button class="act-btn primary" data-act="run-handoff" data-label="3. 원클릭 핸드오프 (QA→CAD→D5)" onclick="runAction('run-handoff')">3. 원클릭 핸드오프 (QA→CAD→D5)</button>
-        <button class="act-btn" data-act="run-ppt" data-label="4. 12슬라이드 풀도면 PPT" onclick="runAction('run-ppt')">4. 12슬라이드 풀도면 PPT</button>
-        <button class="act-btn" data-act="run-cost" data-label="5. 공사비 엑셀(Lv.12)" onclick="runAction('run-cost')">5. 공사비 엑셀(Lv.12)</button>
-        <button class="act-btn" data-act="run-model3d" data-label="6. 모형·STL(Lv.13)" onclick="runAction('run-model3d')">6. 모형·STL(Lv.13)</button>
-        <button class="act-btn" data-act="run-watcher" data-label="7. 모닝워처(Lv.14)" onclick="runAction('run-watcher')">7. 모닝워처(Lv.14)</button>
-      </div>
-      <div class="btn-row">
-        <button onclick="openDriveModal()">☁ Google Drive 불러오기 (Lv.15)</button>
-        <button onclick="openDnaModal()">🧬 레퍼런스 스타일 DNA (Lv.15)</button>
-        <button onclick="openJuryModal()">⚖ AI 3인 가상 크리틱 (Lv.16)</button>
-        <button onclick="openDiffModal()">📊 설계변경 Diff (Lv.16)</button>
-        <button onclick="openRoiModal()">💡 대안 A/B/C ROI 비교 (Lv.17)</button>
-        <button onclick="openStlViewer()">🧊 STL 3D 미리보기</button>
-        <button class="primary" onclick="runAction('oneshot-finale')" title="공사비 엑셀 + 모형·STL + 9슬라이드 PPT + 포트폴리오 발행까지 1클릭 일괄 완료">⚡ 원샷 풀 마감</button>
+      <!-- v14.0 PRO COMMAND DOCK: 4 Flagship Engine Cards -->
+      <div class="pro-dock-grid">
+        <button class="pro-engine-card" onclick="openBubbleDesignModal()">
+          <span class="pro-engine-num">01 · DESIGN DETAIL</span>
+          <span class="pro-engine-title">버블 · 벽체디테일</span>
+          <span class="pro-engine-sub">공간 배치 · 외/내단열 · 마감 확정</span>
+        </button>
+        <button class="pro-engine-card" onclick="openPracticeModal()">
+          <span class="pro-engine-num">02 · PRACTICE CD</span>
+          <span class="pro-engine-title">실시설계 도서 Lv.4</span>
+          <span class="pro-engine-sub">4탭 엑셀 · 창호 SVG · 단열 · 시방</span>
+        </button>
+        <button class="pro-engine-card" onclick="openCompPanelModal()">
+          <span class="pro-engine-num">03 · EXHIBITION</span>
+          <span class="pro-engine-title">공모전 판넬 4종</span>
+          <span class="pro-engine-sub">A0/A1 멀티레이어 · 톤 통일 SVG</span>
+        </button>
+        <button class="pro-engine-card" onclick="openThesisModal()">
+          <span class="pro-engine-num">04 · THESIS MASTER</span>
+          <span class="pro-engine-title">졸업설계 마스터</span>
+          <span class="pro-engine-sub">크리틱 리비전 · 3D 리터칭 · 모형분할</span>
+        </button>
       </div>
 
-      </details>
-      <details class="ui-fold"><summary><span>🦏 Rhino 비정형 파라메트릭 설정 (웨이브 루버 · 곡면지붕 · 트위스트)</span><span style="font-size:10.5px;color:var(--muted);">클릭해 펼치기 ▾</span></summary>
+      <!-- v14.0 5-Stage Engineering Pipeline Tabs (Zero Clutter) -->
+      <div class="pipe-tab-strip">
+        <button class="pipe-tab active" data-pt="site" onclick="switchPipeTab('site')">01 대지·법규</button>
+        <button class="pipe-tab" data-pt="bim" onclick="switchPipeTab('bim')">02 CAD·BIM</button>
+        <button class="pipe-tab" data-pt="viz" onclick="switchPipeTab('viz')">03 D5·시각화</button>
+        <button class="pipe-tab" data-pt="out" onclick="switchPipeTab('out')">04 판넬·PPT·모형</button>
+        <button class="pipe-tab" data-pt="dep" onclick="switchPipeTab('dep')">05 배포·백업</button>
+      </div>
+
+      <div id="pipePane_site" class="pipe-pane active" style="margin-bottom:10px;">
+        <button class="pipe-action primary" onclick="runAction('run-site')">법규 · 조례 자동 검산<small>건폐율 · 용적률 · 일조 · 주차</small></button>
+        <button class="pipe-action" onclick="openRoiModal()">대안 A/B/C ROI 비교<small>사업성 · 공사비 시뮬레이션</small></button>
+        <button class="pipe-action" onclick="openJuryModal()">AI 3인 가상 크리틱<small>설계안 강점·약점 사전 점검</small></button>
+        <button class="pipe-action" onclick="runAction('run-watcher')">모닝워처 법령체크<small>지자체 조례 개정 자동 감지</small></button>
+      </div>
+
+      <div id="pipePane_bim" class="pipe-pane" style="margin-bottom:10px;">
+        <button class="pipe-action primary" onclick="runV81Action('cad-sync-final')">수정 CAD → 전체반영<small>간삼/SH CTB 플롯 + 포폴 갱신</small></button>
+        <button class="pipe-action" onclick="openCad3dModal()">도면 → 3D 빠른 모델링<small>DWG/DXF → Rhino·Revit 변환</small></button>
+        <button class="pipe-action" onclick="runAction('qa-audit')">BIM 모델 QA 검수<small>초단벽 · 중복벽 · Mark 체크</small></button>
+        <button class="pipe-action" onclick="runAction('qa-heal')">QA 자동 치유 (Self-Heal)<small>중복정리 · 접합 · 채번 자동화</small></button>
+        <button class="pipe-action" onclick="runV81Action('revit-context')">주변 현황 3D → Revit<small>인접 건물·도로 컨텍스트 생성</small></button>
+        <button class="pipe-action" onclick="runV81Action('revit-lod300')">Revit LOD300 디테일<small>파라펫 · 루버 · A3 포셰 적용</small></button>
+        <button class="pipe-action" onclick="openDiffModal()">설계변경 Diff 비교<small>이전 버전 대비 면적·도면 차이</small></button>
+        <button class="pipe-action" onclick="runAction('run-handoff')">원클릭 핸드오프<small>QA → CAD → D5 일괄 실행</small></button>
+      </div>
+
+      <div id="pipePane_viz" class="pipe-pane" style="margin-bottom:10px;">
+        <button class="pipe-action primary" onclick="switchWorkspace('visual')">시각화 · 다이어그램 스튜디오<small>5종 다이어그램 팩 · 전시 판넬</small></button>
+        <button class="pipe-action" onclick="openDnaModal()">레퍼런스 스타일 DNA<small>사무소별 톤·재질 프리셋 관리</small></button>
+        <button class="pipe-action" onclick="openThesisModal();switchThesisTab('retouch')">3D 베이스 형상고정 리터칭<small>D5/Rhino 컷 정확도 100% 보정</small></button>
+        <button class="pipe-action" onclick="openDriveModal()">Google Drive 자료 가져오기<small>현장 답사 사진·도면 동기화</small></button>
+      </div>
+
+      <div id="pipePane_out" class="pipe-pane" style="margin-bottom:10px;">
+        <button class="pipe-action primary" onclick="runAction('run-ppt')">12슬라이드 제안서 PPT<small>도면·투시도·공사비 자동 조립</small></button>
+        <button class="pipe-action" onclick="runAction('run-cost')">공사비 내역서(BOQ) 엑셀<small>QTO 물량 연동 개산 견적서</small></button>
+        <button class="pipe-action" onclick="runAction('run-model3d')">대지 3D 모형 · STL 생성<small>콘타 PDF · 레이저 DXF · STL</small></button>
+        <button class="pipe-action" onclick="openStlViewer()">STL 3D 모형 미리보기<small>브라우저 실시간 3D 회전 검수</small></button>
+      </div>
+
+      <div id="pipePane_dep" class="pipe-pane" style="margin-bottom:10px;">
+        <button class="pipe-action primary" onclick="runOneClickPublishPush()">발행 + 모바일 웹 즉시배포<small>포트폴리오 + GitHub 1클릭</small></button>
+        <button class="pipe-action" onclick="runV81Action('submission-pack')">최종 제출 패키지 ZIP<small>도면·PPT·엑셀·STL 누락 검수</small></button>
+        <button class="pipe-action" onclick="runAction('oneshot-finale')">원샷 풀 마감 일괄실행<small>공사비+모형+PPT+포폴 원클릭</small></button>
+        <button class="pipe-action" onclick="openGithubModal()">GitHub 저장소 설정 · Push<small>원격 저장소 URL 및 로그 확인</small></button>
+      </div>
+
+      <details class="ui-fold" style="margin-bottom:10px;"><summary><span>🦏 Rhino 비정형 파라메트릭 설정 (웨이브 루버 · 곡면지붕 · 트위스트)</span><span style="font-size:10.5px;color:var(--muted);">클릭해 펼치기 ▾</span></summary>
       <div class="rhino-row">
         <div>
           <label>Rhino 7 비정형 퀵 생성</label>
@@ -1924,20 +2090,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
         <div><label id="rhLbl3">중앙 솟음 (mm)</label><input id="rhParam3" type="number" value="1800" /></div>
         <button onclick="runRhinoQuick()">Rhino → Revit</button>
       </div>
+      </details>
 
-      <div style="margin-bottom:10px;padding:9px 11px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;background:var(--surface);">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <span style="font-size:11.5px;font-weight:700;color:var(--ink);">⚡ Pro BIM↔CAD 디테일 &amp; 최종 동기화 <span style="font-weight:500;color:var(--muted);">(2단 보호 XREF · 주변현황 3D · LOD300)</span></span>
-          <button class="mini" onclick="openPracticeModal()" title="Lv.4 실시설계 4탭 엑셀(도면·마감·창호·구적), 창호일람표 SVG, 단열 U-Value 검토, 특기시방서 및 타공종 협의 체크리스트">🏛 실무 도서 · Lv.4</button>
-          <button class="mini primary" onclick="openCad3dModal()" title="DWG/DXF/PDF/이미지를 올려 Rhino·SketchUp·Revit 3D로 자동 변환">📐 도면→3D 빠른 모델링</button>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-          <button class="act-btn" onclick="runV81Action('revit-context')" title="인접 건물·도로 3D 컨텍스트를 Revit DirectShape로 동기화">🏙 주변 현황 3D→Revit</button>
-          <button class="act-btn" onclick="runV81Action('revit-lod300')" title="파라펫 코핑·수직 루버·A3 벽체 포셰 도면 그래픽 자동 적용">✨ Revit LOD300 디테일</button>
-          <button class="act-btn primary" onclick="runV81Action('cad-sync-final')" title="02_cad/02_cad_final 수정 DWG 증분 CTB 플롯 후 포트폴리오·제안서 전체 반영">🔄 수정 CAD→전체반영</button>
-          <button class="act-btn" onclick="runV81Action('submission-pack')" title="최종 도면·PPT·제안서·패널·엑셀·STL을 버전 폴더로 패킹 및 누락 검수">📦 최종 제출 패킹</button>
-        </div>
-      </div>
       <div style="margin-bottom:10px;padding:8px 11px;border:1px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);">
         <span>🎨 투시도 · 필수 다이어그램 5종+ 팩 · A0/A1 전시 패널은 상단 <strong>[🎨 시각화 · 패널]</strong> 탭으로 깔끔하게 분리되었습니다.</span>
         <button class="mini" onclick="switchWorkspace('visual')">시각화·패널 열기 →</button>
@@ -2688,7 +2842,8 @@ function renderProjects() {
   renderTimeTracker();
 }
 
-function selectProject(id) { activeId = id; slideIndex = 0; renderProjects();
+function selectProject(id) {
+  setTimeout(syncProjectModeUI, 10); activeId = id; slideIndex = 0; renderProjects();
   if (document.getElementById('wsPlanView')?.classList.contains('active')) loadPreDesign(); loadNoteToBox(); updateBriefing(); renderActionButtonStates(); }
 
 // ==================== AUTO-SLIDE SHOWCASE ====================
@@ -2768,6 +2923,7 @@ function openKiosk(idx) { if (!slideItems.length) return; if (typeof idx === 'nu
 function closeKiosk() { document.getElementById('kioskModal').classList.remove('open'); }
 
 function updateSelected() {
+  try { syncProjectModeUI(); } catch(e) {}
   const p = projects.find(x => x.id === activeId);
   if (!p) return;
   document.getElementById('selectedHeader').textContent = `■ ${p.id} — ${p.name}`;
@@ -3781,6 +3937,116 @@ async function copyMobileUrl() {
 
 function openGithubModal() { document.getElementById('githubModal').classList.add('open'); }
 function closeGithubModal() { document.getElementById('githubModal').classList.remove('open'); }
+
+
+// ==================== v14.0 GRAPHITE WORKSTATION: PIPE TABS, U-VALUE TELEMETRY & CTRL+K ====================
+function switchPipeTab(pt) {
+  document.querySelectorAll('.pipe-tab').forEach(b => b.classList.toggle('active', b.dataset.pt === pt));
+  document.querySelectorAll('.pipe-pane').forEach(p => p.classList.toggle('active', p.id === 'pipePane_' + pt));
+}
+
+function updateUValInspector() {
+  const p = projects.find(x => x.id === activeId);
+  const txtEl = document.getElementById('uValText');
+  const fillEl = document.getElementById('uValFill');
+  if (!txtEl || !fillEl) return;
+  const wd = p && p.wall_detail;
+  if (wd && wd.u_value_w_m2k) {
+    const ok = Number(wd.u_value_w_m2k) <= 0.170;
+    txtEl.textContent = `${wd.u_value_w_m2k} W/㎡·K (${wd.exterior_thickness_mm || '-'}mm) · ${ok ? 'PASS' : 'CHECK'}`;
+    txtEl.style.color = ok ? '#22c55e' : '#f59e0b';
+    fillEl.style.width = Math.min(100, Math.round((0.170 / Math.max(Number(wd.u_value_w_m2k), 0.05)) * 75)) + '%';
+    fillEl.style.background = ok ? '#22c55e' : '#f59e0b';
+  } else {
+    txtEl.textContent = '01 버블·벽체디테일에서 설정';
+    txtEl.style.color = 'var(--muted)';
+    fillEl.style.width = '0%';
+  }
+}
+
+const CMDK_ITEMS = [
+  { name: '버블 · 벽체디테일 (공간 배치·외/내단열·마감)', keys: '버블 벽체 단열 외단열 내단열 마감 재료', run: () => openBubbleDesignModal() },
+  { name: '실시설계 도서 Lv.4 (4탭 엑셀·창호 SVG·단열·시방서)', keys: '실무 도서 창호 일람표 마감표 구적표 시방서 엑셀', run: () => openPracticeModal() },
+  { name: '공모전 판넬 4종 (Cloud Nine·Atelier·Swiss·Borderwall)', keys: '판넬 패널 공모전 a0 a1 svg 일러스트', run: () => openCompPanelModal() },
+  { name: '졸업설계 마스터 (크리틱 리비전·3D 리터칭·모형 분할)', keys: '졸업설계 크리틱 리비전 리터칭 모형 분할 3d프린터', run: () => openThesisModal() },
+  { name: '발행 + 모바일 웹 즉시배포 (포트폴리오 + GitHub)', keys: '발행 배포 깃허브 github 모바일 포폴 포트폴리오', run: () => runOneClickPublishPush() },
+  { name: '도면 → 3D 빠른 모델링 (DWG/DXF → Rhino/Revit)', keys: '도면 3d cad dwg dxf rhino revit 변환', run: () => openCad3dModal() },
+  { name: '수정 CAD → 전체반영 (간삼/SH CTB 플롯)', keys: 'cad 간삼 sh ctb 플롯 동기화', run: () => runV81Action('cad-sync-final') },
+  { name: '법규 · 조례 자동 검산', keys: '법규 조례 건폐율 용적률 일조 주차', run: () => runAction('run-site') },
+  { name: '12슬라이드 제안서 PPT 생성', keys: 'ppt 발표 제안서 슬라이드 파워포인트', run: () => runAction('run-ppt') },
+  { name: '공사비 내역서(BOQ) 엑셀 생성', keys: '공사비 견적 내역서 boq 물량', run: () => runAction('run-cost') },
+  { name: '대지 3D 모형 · STL 생성', keys: '모형 stl 콘타 레이저', run: () => runAction('run-model3d') },
+  { name: '라이트 / 다크 테마 전환', keys: '테마 다크 라이트 theme 화면', run: () => toggleTheme() },
+  { name: '포트폴리오 웹 열기', keys: '포트폴리오 포폴 열기 보기', run: () => window.open('/portfolio', '_blank') },
+];
+let cmdkFiltered = CMDK_ITEMS;
+function openCmdPalette() {
+  document.getElementById('cmdkModal').classList.add('open');
+  const inp = document.getElementById('cmdkInput');
+  inp.value = '';
+  renderCmdkList('');
+  setTimeout(() => inp.focus(), 30);
+}
+function closeCmdPalette() { document.getElementById('cmdkModal').classList.remove('open'); }
+function renderCmdkList(q) {
+  const s = (q || '').trim().toLowerCase();
+  cmdkFiltered = s ? CMDK_ITEMS.filter(it => (it.name + ' ' + it.keys).toLowerCase().includes(s)) : CMDK_ITEMS;
+  document.getElementById('cmdkList').innerHTML = cmdkFiltered.length
+    ? cmdkFiltered.map((it, i) => `<div onclick="execCmdk(${i})" style="padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;" onmouseover="this.style.background='rgba(224,138,60,0.12)'" onmouseout="this.style.background='transparent'"><span>${it.name}</span><span style="font-size:10px;color:var(--muted);">Enter ↵</span></div>`).join('')
+    : '<div style="padding:14px;font-size:12px;color:var(--muted);">일치하는 기능이 없습니다.</div>';
+}
+function execCmdk(i) {
+  const it = cmdkFiltered[i];
+  closeCmdPalette();
+  if (it && it.run) it.run();
+}
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+  if (e.key === 'Escape') { closeCmdPalette(); }
+});
+
+function syncProjectModeUI() {
+  updateUValInspector();
+  const p = projects.find(x => x.id === activeId);
+  if (!p) return;
+  const sel = document.getElementById('projModeSel');
+  if (sel) sel.value = p.project_mode || 'full';
+  const btn = document.getElementById('projDoneBtn');
+  if (btn) {
+    btn.textContent = p.completed ? '✓ 완료됨(100%)' : '✓ 완료 처리';
+    btn.style.background = p.completed ? '#15803d' : '';
+    btn.style.color = p.completed ? '#fff' : '';
+    btn.style.borderColor = p.completed ? '#15803d' : '';
+  }
+}
+async function updateProjectStatus(patch) {
+  const p = projects.find(x => x.id === activeId);
+  if (!p) return;
+  const res = await api('/api/studio/project-status', Object.assign({ project_path: p.path }, patch));
+  if (res && res.ok) {
+    showToast('✓ 프로젝트 상태/모드 반영 완료!', 'ok');
+    await loadProjects();
+    syncProjectModeUI();
+  }
+}
+async function toggleProjectCompleted() {
+  const p = projects.find(x => x.id === activeId);
+  if (!p) return;
+  await updateProjectStatus({ completed: !p.completed });
+}
+
+async function runOneClickPublishPush() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) { alert('먼저 좌측에서 프로젝트를 선택해 주세요.'); return; }
+  showToast('⏳ 포트폴리오 발행 + 모바일 웹(GitHub) 즉시 배포 중...', 'info');
+  const res = await api('/api/studio/publish-and-push', { project_path: p.path });
+  if (res && res.ok) {
+    if (res.pushed) showToast('✓ 발행 + GitHub 모바일 웹 반영 완료! (1~2분 뒤 폰 새로고침)', 'ok');
+    else showToast('✓ 로컬 발행 완료 (GitHub URL 최초 1회 설정 필요)', 'info');
+  } else {
+    showToast('⚠ 배포 중 오류: ' + ((res && res.error) || '로그 확인'), 'err');
+  }
+}
 async function runGithubSync() {
   const repo_url = document.getElementById('ghRepoUrlIn').value.trim();
   const commit_msg = document.getElementById('ghCommitIn').value.trim();
@@ -3961,6 +4227,254 @@ async function openPracticeModal() {
   }
 }
 function closePracticeModal() { document.getElementById('practiceModal').classList.remove('open'); }
+
+// ==================== v14.0 BUBBLE DESIGN & WALL DETAIL ENGINE ====================
+let bubbleDesign = null;
+let bubbleCatalog = null;
+let selBubbleIdx = 0;
+let dragBubble = null;
+
+async function openBubbleDesignModal() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) { alert('먼저 좌측에서 프로젝트를 선택해 주세요.'); return; }
+  document.getElementById('bubbleDesignModal').classList.add('open');
+  const res = await api('/api/studio/bubble-load', { project_path: p.path });
+  if (res && res.ok) {
+    bubbleDesign = res.design;
+    bubbleCatalog = res.catalog;
+    selBubbleIdx = 0;
+    populateWallSelects();
+    renderBubbleCanvas();
+    renderSelectedRoomEditor();
+    updateWallCalcUI(res.calc);
+  }
+}
+function closeBubbleDesignModal() { document.getElementById('bubbleDesignModal').classList.remove('open'); }
+
+function populateWallSelects() {
+  if (!bubbleCatalog || !bubbleDesign) return;
+  const wc = bubbleDesign.wall_config || {};
+  const fillSel = (id, list, val) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = list.map(x => `<option value="${x.id}" ${x.id===val?'selected':''}>${x.name}</option>`).join('');
+  };
+  fillSel('wcExtMat', bubbleCatalog.exterior_materials, wc.exterior_material);
+  fillSel('wcInsType', bubbleCatalog.insulation_types, wc.insulation_type);
+  fillSel('wcStruct', bubbleCatalog.structure_types, wc.structure_type);
+  fillSel('wcIntWall', bubbleCatalog.interior_wall_types, wc.interior_wall_type);
+  fillSel('wcIntFin', bubbleCatalog.interior_finish_presets, wc.interior_finish_preset);
+  document.getElementById('wcInsMode').value = wc.insulation_mode || 'external';
+  document.getElementById('wcRegion').value = wc.region || '중부2';
+  document.getElementById('wcInsMm').value = wc.insulation_mm || 135;
+}
+
+async function onWallConfigChanged() {
+  if (!bubbleDesign) return;
+  bubbleDesign.wall_config = {
+    region: document.getElementById('wcRegion').value,
+    insulation_mode: document.getElementById('wcInsMode').value,
+    structure_type: document.getElementById('wcStruct').value,
+    insulation_type: document.getElementById('wcInsType').value,
+    insulation_mm: Number(document.getElementById('wcInsMm').value || 135),
+    exterior_material: document.getElementById('wcExtMat').value,
+    interior_wall_type: document.getElementById('wcIntWall').value,
+    interior_finish_preset: document.getElementById('wcIntFin').value,
+  };
+  const res = await api('/api/studio/bubble-calc', { wall_config: bubbleDesign.wall_config });
+  if (res && res.ok) updateWallCalcUI(res.calc);
+}
+
+function updateWallCalcUI(c) {
+  if (!c) return;
+  const badge = document.getElementById('wcLiveSummary');
+  if (!badge) return;
+  const okTxt = c.compliant ? '✓ 법정 기준 적합' : '⚠ 단열두께 보강 필요';
+  badge.style.color = c.compliant ? '#22c55e' : '#f87171';
+  badge.innerHTML = `외벽 총두께 <strong>${c.total_ext_mm}mm</strong> · 내벽 <strong>${c.interior_wall_mm}mm</strong> · 설계 U = <strong>${c.u_value}</strong> (기준 ${c.limit_u}) → ${okTxt}`;
+}
+
+function renderBubbleCanvas() {
+  if (!bubbleDesign) return;
+  const svg = document.getElementById('bubbleSvgCanvas');
+  const fw = Number(bubbleDesign.footprint_w_mm || 14500);
+  const fd = Number(bubbleDesign.footprint_d_mm || 13700);
+  const pad = 600;
+  svg.setAttribute('viewBox', `${-pad} ${-pad} ${fw + pad*2} ${fd + pad*2}`);
+  let h = `<rect x="0" y="0" width="${fw}" height="${fd}" fill="#0f172a" stroke="#475569" stroke-width="80" stroke-dasharray="220,140"/>`;
+  let totalArea = 0;
+  (bubbleDesign.rooms || []).forEach((rm, idx) => {
+    const area = ((rm.w * rm.d) / 1e6).toFixed(1);
+    totalArea += (rm.w * rm.d) / 1e6;
+    const sel = idx === selBubbleIdx;
+    h += `<g data-idx="${idx}" style="cursor:grab;" onmousedown="startDragBubble(event, ${idx})" onclick="selectBubble(${idx})">
+      <rect x="${rm.x}" y="${rm.y}" width="${rm.w}" height="${rm.d}" rx="320" fill="${rm.color || '#FDBA74'}" fill-opacity="${sel ? 0.88 : 0.65}" stroke="${sel ? '#ffffff' : '#0f172a'}" stroke-width="${sel ? 110 : 50}"/>
+      <text x="${rm.x + rm.w/2}" y="${rm.y + rm.d/2 - 120}" font-size="430" font-weight="700" fill="#0f172a" text-anchor="middle" pointer-events="none">${rm.name}</text>
+      <text x="${rm.x + rm.w/2}" y="${rm.y + rm.d/2 + 380}" font-size="330" fill="#1e293b" text-anchor="middle" pointer-events="none">${(rm.w/1000).toFixed(1)}×${(rm.d/1000).toFixed(1)}m (${area}㎡)</text>
+    </g>`;
+  });
+  svg.innerHTML = h;
+  const st = document.getElementById('bubbleAreaStat');
+  if (st) st.textContent = `대지 매스 ${(fw/1000).toFixed(1)}×${(fd/1000).toFixed(1)}m · 실 합계 ${totalArea.toFixed(1)}㎡ (${(totalArea/3.3058).toFixed(1)}평) — 드래그로 실시간 이동`;
+}
+
+function selectBubble(idx) { selBubbleIdx = idx; renderBubbleCanvas(); renderSelectedRoomEditor(); }
+
+function startDragBubble(e, idx) {
+  selBubbleIdx = idx;
+  const svg = document.getElementById('bubbleSvgCanvas');
+  const rect = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  dragBubble = { idx, startX: e.clientX, startY: e.clientY, origX: bubbleDesign.rooms[idx].x, origY: bubbleDesign.rooms[idx].y, scaleX: vb.width / rect.width, scaleY: vb.height / rect.height };
+  window.onmousemove = (mv) => {
+    if (!dragBubble) return;
+    const rm = bubbleDesign.rooms[dragBubble.idx];
+    rm.x = Math.round((dragBubble.origX + (mv.clientX - dragBubble.startX) * dragBubble.scaleX) / 100) * 100;
+    rm.y = Math.round((dragBubble.origY + (mv.clientY - dragBubble.startY) * dragBubble.scaleY) / 100) * 100;
+    renderBubbleCanvas();
+  };
+  window.onmouseup = () => { dragBubble = null; window.onmousemove = null; window.onmouseup = null; renderSelectedRoomEditor(); };
+}
+
+function renderSelectedRoomEditor() {
+  if (!bubbleDesign || !bubbleDesign.rooms[selBubbleIdx]) return;
+  const rm = bubbleDesign.rooms[selBubbleIdx];
+  document.getElementById('rmEditName').value = rm.name;
+  document.getElementById('rmEditW').value = rm.w;
+  document.getElementById('rmEditD').value = rm.d;
+}
+function applySelectedRoomEdit() {
+  if (!bubbleDesign || !bubbleDesign.rooms[selBubbleIdx]) return;
+  const rm = bubbleDesign.rooms[selBubbleIdx];
+  rm.name = document.getElementById('rmEditName').value.trim() || rm.name;
+  rm.w = Math.max(1200, Number(document.getElementById('rmEditW').value || rm.w));
+  rm.d = Math.max(1200, Number(document.getElementById('rmEditD').value || rm.d));
+  renderBubbleCanvas();
+}
+function addBubbleRoom() {
+  if (!bubbleDesign) return;
+  bubbleDesign.rooms.push({ id: 'r_' + Date.now(), name: '새 공간', x: 1000, y: 1000, w: 3600, d: 3600, color: '#A5F3FC', zone: 'Etc' });
+  selBubbleIdx = bubbleDesign.rooms.length - 1;
+  renderBubbleCanvas(); renderSelectedRoomEditor();
+}
+function deleteBubbleRoom() {
+  if (!bubbleDesign || bubbleDesign.rooms.length <= 1) return;
+  bubbleDesign.rooms.splice(selBubbleIdx, 1);
+  selBubbleIdx = Math.max(0, selBubbleIdx - 1);
+  renderBubbleCanvas(); renderSelectedRoomEditor();
+}
+async function commitBubbleDesign() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p || !bubbleDesign) return;
+  document.getElementById('bubbleCommitStatus').textContent = '⏳ CAD DXF · 외벽단면 SVG · Revit geometry_spec 동시 생성 중...';
+  const res = await api('/api/studio/bubble-commit', { project_path: p.path, design: bubbleDesign });
+  if (res && res.ok) {
+    document.getElementById('bubbleCommitStatus').textContent = '✓ ' + res.summary;
+    showToast('✓ 공간 구성 + 벽체/단열 디테일 CAD·Revit 동기화 완료!', 'ok'); await loadProjects(); updateSelected();
+  }
+}
+
+// ==================== v14.0 COMPETITION PANEL 4 PRESETS ====================
+function openCompPanelModal() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) { alert('먼저 좌측에서 프로젝트를 선택해 주세요.'); return; }
+  document.getElementById('compPanelModal').classList.add('open');
+}
+function closeCompPanelModal() { document.getElementById('compPanelModal').classList.remove('open'); }
+async function runCompPanelGen() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  const style = document.getElementById('compPanelStyle').value;
+  const tone = (document.getElementById('compPanelTone') || {}).value || 'cloud_nine_cool';
+  const size = document.getElementById('compPanelSize').value;
+  document.getElementById('compPanelStatus').textContent = `⏳ ${style.toUpperCase()} (${tone} · ${size}) 멀티레이어 판넬 SVG 조립 중...`;
+  const res = await api('/api/studio/comp-panel', { project_path: p.path, style, size, tone });
+  if (res && res.ok) {
+    document.getElementById('compPanelStatus').textContent = '✓ 생성 완료 (브라우저·Illustrator 바로 열기 가능): ' + res.svg_path;
+    showToast(`✓ ${style.toUpperCase()} ${size} 공모전 판넬 생성 완료!`, 'ok');
+  }
+}
+
+// ==================== v14.0 GRADUATION THESIS MASTER SUITE ====================
+let curThesisTab = 'rev';
+async function openThesisModal() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) { alert('먼저 좌측에서 프로젝트를 선택해 주세요.'); return; }
+  document.getElementById('thesisModal').classList.add('open');
+  switchThesisTab(curThesisTab);
+  await loadThesisRevisions();
+  await loadThesisRetouchKit();
+}
+function closeThesisModal() { document.getElementById('thesisModal').classList.remove('open'); }
+function switchThesisTab(t) {
+  curThesisTab = t;
+  document.querySelectorAll('.th-tab').forEach(b => b.classList.toggle('primary', b.dataset.t === t));
+  ['rev', 'retouch', 'model'].forEach(k => {
+    const el = document.getElementById('thPane_' + k);
+    if (el) el.style.display = (k === t) ? 'block' : 'none';
+  });
+}
+async function loadThesisRevisions() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  const res = await api('/api/studio/thesis-rev-load', { project_path: p.path });
+  if (res && res.ok) {
+    document.getElementById('thNextRevBadge').textContent = res.next_rev || 'Rev.01';
+    const list = res.revisions || [];
+    document.getElementById('thRevList').innerHTML = list.length
+      ? list.map(r => `<div style="padding:7px 9px;border-bottom:1px solid var(--border);font-size:11.5px;"><strong style="color:var(--accent);">${r.rev}</strong> · <span style="color:var(--muted);">${r.date}</span><div style="margin-top:2px;">${r.note}</div></div>`).join('')
+      : '<div style="padding:12px;font-size:11.5px;color:var(--muted);">아직 기록된 크리틱 리비전이 없습니다. 아래 버튼으로 Rev.01 일괄 갱신을 시작해 보세요.</div>';
+  }
+}
+async function runThesisRevRebuild() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  const note = document.getElementById('thRevNote').value;
+  const panel_style = document.getElementById('thRevStyle').value;
+  const panel_tone = document.getElementById('thRevTone').value;
+  document.getElementById('thRevStatus').textContent = '⏳ 크리틱 리비전 기록 + 멀티레이어 A0 판넬 + 포트폴리오 일괄 갱신 중...';
+  const res = await api('/api/studio/thesis-rev-rebuild', { project_path: p.path, note, panel_style, panel_tone });
+  if (res && res.ok) {
+    document.getElementById('thRevNote').value = '';
+    document.getElementById('thRevStatus').textContent = `✓ ${res.entry.rev} 일괄 갱신 완료! (판넬 SVG + 포트폴리오 동기화 완료)`;
+    showToast(`✓ ${res.entry.rev} 판넬·포트폴리오 일괄 갱신 완료!`, 'ok');
+    await loadThesisRevisions();
+  }
+}
+async function loadThesisRetouchKit() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  const style_key = (document.getElementById('thRetouchStyle') || {}).value || 'cloud_nine';
+  const res = await api('/api/studio/thesis-retouch-kit', { project_path: p.path, style_key });
+  if (res && res.ok) {
+    document.getElementById('thRenderPrompt').value = res.render_prompt || '';
+    document.getElementById('thMake2dPrompt').value = res.make2d_prompt || '';
+    document.getElementById('thBaseFilesInfo').textContent = `04_render/00_base_3d/ 내 3D 베이스 컷: ${res.base_files.length}개 (${res.base_files.join(', ') || '아직 없음 — D5/Rhino 뷰를 넣어두세요'})`;
+  }
+}
+function copyTextArea(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.value).then(() => showToast('✓ 프롬프트 복사 완료!', 'ok'));
+}
+async function runThesisModelSplit() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  const body = {
+    project_path: p.path,
+    bldg_w_m: Number(document.getElementById('thModW').value || 160),
+    bldg_d_m: Number(document.getElementById('thModD').value || 110),
+    scale_denom: Number(document.getElementById('thModScale').value || 500),
+    bed_mm: Number(document.getElementById('thModBed').value || 200),
+    contour_layers: Number(document.getElementById('thModLayers').value || 12),
+  };
+  document.getElementById('thModelStatus').textContent = '⏳ 대규모 모형 3D 프린터 분할 타일 SVG 계산 중...';
+  const res = await api('/api/studio/thesis-model-split', body);
+  if (res && res.ok) {
+    document.getElementById('thModelStatus').textContent = `✓ 완성 모형 ${res.model_w_mm}×${res.model_d_mm}mm → ${res.cols}×${res.rows}=${res.total_tiles}조각 분할 · 레이저 원판 약 ${res.laser_sheets}장 (${res.svg_path})`;
+    showToast(`✓ 대규모 모형 분할 가이드 SVG 생성 완료 (${res.total_tiles}조각)!`, 'ok');
+  }
+}
 function switchPracticeStage(st) {
   curPracStage = st;
   document.querySelectorAll('.prac-tab').forEach(b => b.classList.toggle('primary', b.dataset.st === st));
@@ -4194,7 +4708,7 @@ window.addEventListener('DOMContentLoaded', () => {
 <div class="modal-bg" id="practiceModal" onclick="if(event.target===this)closePracticeModal()">
   <div class="modal-box" style="max-width:820px;max-height:88vh;display:flex;flex-direction:column;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-      <strong style="font-size:14px;">🏛 건축사사무소 실시설계 실무 도서 엔진 (Lv.4 · v11.0)</strong>
+      <strong style="font-size:14px;">🏛 건축사사무소 실시설계 실무 도서 엔진 (Lv.4 · v14.0)</strong>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
         <button class="mini primary" onclick="runPracticeExcel()">📊 4탭 통합엑셀(도면·마감·창호·구적)</button>
         <button class="mini primary" onclick="runPracticeWindowSvg()">🪟 창호일람표 SVG</button>
@@ -4219,6 +4733,168 @@ window.addEventListener('DOMContentLoaded', () => {
       <span id="pracPctBadge" style="margin-left:auto;font-size:11.5px;font-weight:700;color:var(--ink);">진행률: 0%</span>
     </div>
     <div id="practiceCheckBody" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);"></div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="bubbleDesignModal" onclick="if(event.target===this)closeBubbleDesignModal()">
+  <div class="modal-box" style="max-width:960px;max-height:90vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+      <strong style="font-size:14px;">🫧 실시간 공간 버블 배치 · 외벽/내벽·단열·마감 디테일 확정 (v14.0)</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="mini primary" onclick="commitBubbleDesign()">🏗 확정 → CAD DXF · 외벽상세 SVG · Revit 반영</button>
+        <button class="mini" onclick="openSubFolder('02_cad')">📂 도면 폴더</button>
+        <button class="mini" onclick="closeBubbleDesignModal()">닫기</button>
+      </div>
+    </div>
+    <div id="bubbleCommitStatus" style="font-size:11.5px;color:var(--accent);margin-bottom:8px;font-weight:600;">1단계: 좌측 버블을 드래그·크기 조절해 공간 확정 → 2단계: 우측 외단열/내단열·벽두께·재료 선택 → 3단계: CAD·Revit 동시 반영</div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:12px;flex:1;overflow-y:auto;">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div id="bubbleAreaStat" style="font-size:11px;color:var(--muted);"></div>
+        <svg id="bubbleSvgCanvas" style="width:100%;height:350px;background:#0b1120;border:1px solid var(--border);border-radius:8px;user-select:none;"></svg>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--surface);padding:8px;border-radius:8px;border:1px solid var(--border);">
+          <input id="rmEditName" placeholder="실 이름" style="width:120px;font-size:11.5px;padding:4px 6px;" oninput="applySelectedRoomEdit()"/>
+          <label style="font-size:11px;">폭(mm)<input id="rmEditW" type="number" step="100" style="width:74px;font-size:11.5px;padding:4px;" oninput="applySelectedRoomEdit()"/></label>
+          <label style="font-size:11px;">깊이(mm)<input id="rmEditD" type="number" step="100" style="width:74px;font-size:11.5px;padding:4px;" oninput="applySelectedRoomEdit()"/></label>
+          <button class="mini" onclick="addBubbleRoom()">+ 실 추가</button>
+          <button class="mini" onclick="deleteBubbleRoom()">삭제</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;background:var(--surface);padding:12px;border-radius:8px;border:1px solid var(--border);font-size:12px;">
+        <strong style="font-size:12.5px;">🧱 외벽·내벽·단열·마감 디테일 설정</strong>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <label>기후지역<select id="wcRegion" onchange="onWallConfigChanged()" style="width:100%;margin-top:2px;"><option value="중부2">중부2(충북·충남·서울)</option><option value="중부1">중부1(강원·경기북)</option><option value="남부">남부(부산·대구)</option><option value="제주">제주</option></select></label>
+          <label>단열 공법<select id="wcInsMode" onchange="onWallConfigChanged()" style="width:100%;margin-top:2px;"><option value="external">외단열 (External)</option><option value="internal">내단열 (Internal)</option><option value="cavity">중단열 (Cavity)</option></select></label>
+        </div>
+        <label>구조체<select id="wcStruct" onchange="onWallConfigChanged()" style="width:100%;margin-top:2px;"></select></label>
+        <div style="display:grid;grid-template-columns:1.6fr 0.8fr;gap:6px;">
+          <label>단열재 종류<select id="wcInsType" onchange="onWallConfigChanged()" style="width:100%;margin-top:2px;"></select></label>
+          <label>단열 두께(mm)<input id="wcInsMm" type="number" step="5" value="135" oninput="onWallConfigChanged()" style="width:100%;margin-top:2px;"/></label>
+        </div>
+        <label>외부 마감재<select id="wcExtMat" onchange="onWallConfigChanged()" style="width:100%;margin-top:2px;"></select></label>
+        <label>내벽 구성·두께<select id="wcIntWall" onchange="onWallConfigChanged()" style="width:100%;margin-top:2px;"></select></label>
+        <label>실내 마감 프리셋<select id="wcIntFin" onchange="onWallConfigChanged()" style="width:100%;margin-top:2px;"></select></label>
+        <div id="wcLiveSummary" style="padding:8px 10px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid var(--border);font-size:11.5px;line-height:1.5;margin-top:4px;">계산 중...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="compPanelModal" onclick="if(event.target===this)closeCompPanelModal()">
+  <div class="modal-box" style="max-width:640px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:14px;">🏆 공모전 수상작급 A0/A1 전시 판넬 4종 엔진 (v14.0)</strong>
+      <button class="mini" onclick="closeCompPanelModal()">닫기</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 10px;">프로젝트 폴더의 실제 투시도·조감도·다이어그램·CAD 도면·창호일람표 SVG를 풀블리드 공모전 레이아웃으로 자동 조립해 <strong>Illustrator에서 바로 편집 가능한 A0/A1 벡터 SVG</strong>로 생성합니다.</p>
+    <div style="display:grid;grid-template-columns:1.5fr 1.2fr 0.8fr;gap:8px;margin-bottom:10px;">
+      <label style="font-size:12px;">공모전 레이아웃 스타일
+        <select id="compPanelStyle" style="width:100%;margin-top:4px;">
+          <option value="cloud_nine">1. Cloud Nine — 고밀도</option>
+          <option value="atelier">2. Atelier — 미니멀</option>
+          <option value="swiss">3. Swiss — 비대칭</option>
+          <option value="borderwall">4. Borderwall — 다크헤더</option>
+        </select>
+      </label>
+      <label style="font-size:12px;">자동 톤앤매너 (Color Grading)
+        <select id="compPanelTone" style="width:100%;margin-top:4px;">
+          <option value="cloud_nine_cool">Cloud Nine 저채도 쿨그레이</option>
+          <option value="atelier_mist">Atelier 서정적 미스트</option>
+          <option value="borderwall_mono">Borderwall 하이콘트라스트 흑백</option>
+          <option value="original">원본 색감 유지</option>
+        </select>
+      </label>
+      <label style="font-size:12px;">출력 규격
+        <select id="compPanelSize" style="width:100%;margin-top:4px;">
+          <option value="A0">A0 세로</option>
+          <option value="A1">A1 세로</option>
+        </select>
+      </label>
+    </div>
+    <div id="compPanelStatus" style="font-size:11.5px;color:var(--accent);margin-bottom:10px;min-height:18px;">준비됨 — 스타일을 고르고 생성 버튼을 누르세요.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="mini" onclick="openSubFolder('05_output/panels')">📂 판넬 폴더 열기</button>
+      <button class="mini primary" onclick="runCompPanelGen()">🎨 공모전 판넬 SVG 생성</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="thesisModal" onclick="if(event.target===this)closeThesisModal()">
+  <div class="modal-box" style="max-width:780px;max-height:88vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:14px;">🎓 대규모 졸업설계 마스터 엔진 (v14.0 — 크리틱·리터칭·모형분할)</strong>
+      <button class="mini" onclick="closeThesisModal()">닫기</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <button class="mini primary th-tab" data-t="rev" onclick="switchThesisTab('rev')">1. 🔄 크리틱 리비전 일괄갱신</button>
+      <button class="mini th-tab" data-t="retouch" onclick="switchThesisTab('retouch')">2. 🎯 3D베이스→형상고정 리터칭</button>
+      <button class="mini th-tab" data-t="model" onclick="switchThesisTab('model')">3. 🧊 대규모 모형 분할(3D프린트)</button>
+    </div>
+
+    <!-- PANE 1: Critique Revision 1-Click Rebuild -->
+    <div id="thPane_rev" style="display:block;">
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">크리틱 후 새 CAD/D5 파일을 폴더에 덮어쓴 뒤 버튼 1번만 누르면 <strong>리비전 기록 + 멀티레이어 A0 판넬 + 포트폴리오</strong>가 한 번에 최신화됩니다.</p>
+      <div style="display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+        <input id="thRevNote" placeholder="이번 크리틱 수정 메모 (예: 아트리움 보이드 확장 및 2층 동선 정리)" style="font-size:12px;padding:6px 8px;"/>
+        <select id="thRevStyle" style="font-size:11.5px;"><option value="cloud_nine">Cloud Nine</option><option value="atelier">Atelier</option><option value="swiss">Swiss</option><option value="borderwall">Borderwall</option></select>
+        <select id="thRevTone" style="font-size:11.5px;"><option value="cloud_nine_cool">쿨그레이 톤</option><option value="atelier_mist">미스트 톤</option><option value="borderwall_mono">모노크롬 흑백</option><option value="original">원본 색감</option></select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <button class="mini primary" onclick="runThesisRevRebuild()">🔄 <span id="thNextRevBadge">Rev.01</span> 기록 + 판넬·포폴 일괄 갱신</button>
+        <button class="mini" onclick="openSubFolder('05_output/panels')">📂 판넬 폴더</button>
+      </div>
+      <div id="thRevStatus" style="font-size:11.5px;color:var(--accent);margin-bottom:8px;"></div>
+      <div id="thRevList" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;background:var(--surface);"></div>
+    </div>
+
+    <!-- PANE 2: 3D Base -> Geometry-Locked AI Retouching -->
+    <div id="thPane_retouch" style="display:none;">
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">대규모 설계는 Rhino/Revit/D5에서 정확한 3D 뷰를 뽑은 뒤, 형상은 1mm도 안 바꾸고 분위기만 입히는 <strong>형상 고정 리터칭</strong>이 정확도 100%의 핵심입니다.</p>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+        <select id="thRetouchStyle" onchange="loadThesisRetouchKit()" style="font-size:12px;">
+          <option value="cloud_nine">Cloud Nine (저채도 쿨그레이 + 웜우드)</option>
+          <option value="atelier">Atelier (서정적 미스트 미니멀)</option>
+          <option value="borderwall">Borderwall (하이콘트라스트 모노크롬)</option>
+          <option value="big_nordic">BIG Nordic (활기찬 북유럽 직사광)</option>
+        </select>
+        <button class="mini" onclick="openSubFolder('04_render/00_base_3d')">📂 00_base_3d 폴더 열기</button>
+        <span id="thBaseFilesInfo" style="font-size:11px;color:var(--muted);"></span>
+      </div>
+      <div style="margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="font-size:11.5px;">① D5/Revit 3D 베이스 투시도 → 형상고정 리터칭 프롬프트</strong><button class="mini" onclick="copyTextArea('thRenderPrompt')">복사</button></div>
+        <textarea id="thRenderPrompt" rows="4" style="width:100%;font-size:11.5px;padding:6px;"></textarea>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="font-size:11.5px;">② Rhino Make2D / Revit 선화 → 고밀도 아이소메트릭 다이어그램 프롬프트</strong><button class="mini" onclick="copyTextArea('thMake2dPrompt')">복사</button></div>
+        <textarea id="thMake2dPrompt" rows="3" style="width:100%;font-size:11.5px;padding:6px;"></textarea>
+      </div>
+    </div>
+
+    <!-- PANE 3: Mega-Scale Model 3D Print Tiling -->
+    <div id="thPane_model" style="display:none;">
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">유성 신세계급 초대형 매스(예: 160m×110m)를 1:500/1:300/1:200 물리 모형으로 만들 때 <strong>3D 프린터 베드 자동 분할 타일 수와 레이저 원판 장수</strong>를 계산해 SVG 가이드로 뽑아줍니다.</p>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px;font-size:11.5px;">
+        <label>매스 폭(m)<input id="thModW" type="number" value="160" style="width:100%;margin-top:2px;"/></label>
+        <label>매스 깊이(m)<input id="thModD" type="number" value="110" style="width:100%;margin-top:2px;"/></label>
+        <label>축척(1:N)<select id="thModScale" style="width:100%;margin-top:2px;"><option value="500" selected>1:500</option><option value="300">1:300</option><option value="200">1:200</option><option value="100">1:100</option></select></label>
+        <label>프린터 베드(mm)<input id="thModBed" type="number" value="200" style="width:100%;margin-top:2px;"/></label>
+        <label>콘타 층수<input id="thModLayers" type="number" value="12" style="width:100%;margin-top:2px;"/></label>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <button class="mini primary" onclick="runThesisModelSplit()">🧊 모형 분할 타일 SVG 가이드 생성</button>
+        <button class="mini" onclick="openSubFolder('06_model')">📂 06_model 폴더</button>
+      </div>
+      <div id="thModelStatus" style="font-size:12px;color:var(--accent);font-weight:600;"></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="cmdkModal" onclick="if(event.target===this)closeCmdPalette()">
+  <div class="modal-box" style="max-width:540px;padding:12px;">
+    <input id="cmdkInput" placeholder="기능 검색 (예: 창호, 단열, 판넬, 버블, 모형, 깃허브)..." oninput="renderCmdkList(this.value)" onkeydown="if(event.key==='Enter'&&cmdkFiltered.length){execCmdk(0);}" style="width:100%;padding:10px 12px;font-size:13px;border:1px solid var(--accent);border-radius:5px;background:var(--surface);color:var(--ink);margin-bottom:8px;"/>
+    <div id="cmdkList" style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:5px;background:var(--panel);"></div>
   </div>
 </div>
 
@@ -4512,6 +5188,63 @@ class StudioHandler(BaseHTTPRequestHandler):
             self._send_json(pro_prac.generate_thermal_energy_excel(pdir, data.get("region", "중부2")) if pdir.exists() else {"ok": False})
             return
 
+        if p == "/api/studio/bubble-load":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(dde.load_bubble_design(pdir) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/bubble-calc":
+            self._send_json({"ok": True, "calc": dde.calc_wall_assembly(data.get("wall_config") or {})})
+            return
+
+        if p == "/api/studio/bubble-commit":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(dde.commit_design_to_cad_bim(pdir, data.get("design") or {}) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/comp-panel":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(comp_panel.generate_competition_panel(pdir, data.get("style", "cloud_nine"), data.get("size", "A0"), data.get("tone", "cloud_nine_cool")) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/thesis-rev-load":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(thesis_eng.load_revisions(pdir) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/thesis-rev-rebuild":
+            pdir = Path(data.get("project_path", ""))
+            if not pdir.exists():
+                self._send_json({"ok": False})
+                return
+            st = data.get("panel_style", "cloud_nine")
+            tn = data.get("panel_tone", "cloud_nine_cool")
+            pr = comp_panel.generate_competition_panel(pdir, st, "A0", tn)
+            try:
+                publish_project_to_portfolio(pdir)
+            except Exception:
+                pass
+            rr = thesis_eng.record_revision(pdir, data.get("note", ""), st, tn, pr.get("svg_path", ""))
+            self._send_json(rr)
+            return
+
+        if p == "/api/studio/thesis-retouch-kit":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(thesis_eng.get_retouch_kit(pdir, data.get("style_key", "cloud_nine")) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/thesis-model-split":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(thesis_eng.generate_model_split_guide(
+                pdir,
+                float(data.get("bldg_w_m", 160)),
+                float(data.get("bldg_d_m", 110)),
+                int(data.get("scale_denom", 500)),
+                float(data.get("bed_mm", 200)),
+                int(data.get("contour_layers", 12)),
+            ) if pdir.exists() else {"ok": False})
+            return
+
         if p == "/api/studio/plan-inspect":
             pdir = Path(data.get("project_path", ""))
             self._send_json(cad23d.inspect_uploaded_plan(pdir, data.get("filename", "plan.dxf"), data.get("data_url", "")) if pdir.exists() else {"ok": False, "error": "프로젝트 경로 없음"})
@@ -4552,6 +5285,36 @@ class StudioHandler(BaseHTTPRequestHandler):
 
         if p == "/api/github-sync":
             self._send_json(v9_addons.run_github_sync(ROOT, data.get("repo_url", ""), data.get("commit_msg", "")))
+            return
+
+        if p == "/api/studio/project-status":
+            pdir = Path(data.get("project_path", ""))
+            if not pdir.exists():
+                self._send_json({"ok": False, "error": "프로젝트 경로 없음"}, 400)
+                return
+            sp_path = pdir / "project_spec.json"
+            sp = {}
+            if sp_path.exists():
+                try:
+                    sp = json.loads(sp_path.read_text(encoding="utf-8"))
+                except Exception:
+                    sp = {}
+            if "project_mode" in data:
+                sp["project_mode"] = data["project_mode"]
+            if "completed" in data:
+                sp["completed"] = bool(data["completed"])
+            sp_path.write_text(json.dumps(sp, ensure_ascii=False, indent=2), encoding="utf-8")
+            self._send_json({"ok": True, "project_mode": sp.get("project_mode", "full"), "completed": sp.get("completed", False)})
+            return
+
+        if p == "/api/studio/publish-and-push":
+            pdir = Path(data.get("project_path", ""))
+            if not pdir.exists():
+                self._send_json({"ok": False, "error": "프로젝트 경로 없음"}, 400)
+                return
+            pub_res = publish_project_to_portfolio(pdir)
+            gh_res = v9_addons.run_github_sync(ROOT, "", f"Update {pdir.name} portfolio & media")
+            self._send_json({"ok": True, "published": pub_res.get("ok", False), "pushed": gh_res.get("pushed", False), "logs": gh_res.get("logs", [])})
             return
 
         if p == "/api/studio/revit-context":

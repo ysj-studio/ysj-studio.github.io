@@ -25,45 +25,45 @@
       "renders": [
         {
           "name": "aerial_view_01.png",
-          "src": "./media/26_12_P04/04_render/aerial_view_01.png"
+          "src": "./media/26_12_P04/04_render/aerial_view_01.png?v=1796691796"
         },
         {
           "name": "hero_exterior_01.png",
-          "src": "./media/26_12_P04/04_render/hero_exterior_01.png"
+          "src": "./media/26_12_P04/04_render/hero_exterior_01.png?v=1796691764"
         },
         {
           "name": "interior_02_rest_lounge.png",
-          "src": "./media/26_12_P04/04_render/interior_02_rest_lounge.png"
+          "src": "./media/26_12_P04/04_render/interior_02_rest_lounge.png?v=1796689881"
         },
         {
           "name": "site_plan_color.png",
-          "src": "./media/26_12_P04/04_render/site_plan_color.png"
+          "src": "./media/26_12_P04/04_render/site_plan_color.png?v=1796649365"
         },
         {
           "name": "interior_01_hall_kitchen.png",
-          "src": "./media/26_12_P04/04_render/interior_01_hall_kitchen.png"
+          "src": "./media/26_12_P04/04_render/interior_01_hall_kitchen.png?v=1796647483"
         },
         {
           "name": "05_iso.png",
-          "src": "./media/26_12_P04/04_render/diagrams/05_iso.png"
+          "src": "./media/26_12_P04/04_render/diagrams/05_iso.png?v=1796615336"
         }
       ],
       "drawings": [
         {
           "name": "01_평면도.png",
-          "src": "./media/26_12_P04/02_cad/02_cad_final/01_평면도.png"
+          "src": "./media/26_12_P04/02_cad/02_cad_final/01_평면도.png?v=1796648608"
         },
         {
           "name": "02_입면도.png",
-          "src": "./media/26_12_P04/02_cad/02_cad_final/02_입면도.png"
+          "src": "./media/26_12_P04/02_cad/02_cad_final/02_입면도.png?v=1796648669"
         },
         {
           "name": "03_입면도.png",
-          "src": "./media/26_12_P04/02_cad/02_cad_final/03_입면도.png"
+          "src": "./media/26_12_P04/02_cad/02_cad_final/03_입면도.png?v=1796648721"
         },
         {
           "name": "04_단면도.png",
-          "src": "./media/26_12_P04/02_cad/02_cad_final/04_단면도.png"
+          "src": "./media/26_12_P04/02_cad/02_cad_final/04_단면도.png?v=1796648837"
         }
       ],
       "diagramPack": [
@@ -71,31 +71,31 @@
           "slot": "01_site",
           "label": "01 SITE & CONTEXT · 대지·컨텍스트 분석",
           "name": "01_site.png",
-          "src": "./media/26_12_P04/04_render/diagrams/01_site.png"
+          "src": "./media/26_12_P04/04_render/diagrams/01_site.png?v=1796615326"
         },
         {
           "slot": "02_mass",
           "label": "02 MASSING PROCESS · 매스 프로세스 (Step 1~6)",
           "name": "02_mass.png",
-          "src": "./media/26_12_P04/04_render/diagrams/02_mass.png"
+          "src": "./media/26_12_P04/04_render/diagrams/02_mass.png?v=1796615330"
         },
         {
           "slot": "03_bubble",
           "label": "03 PROGRAM BUBBLE & ZONING · 프로그램 버블·조닝",
           "name": "03_bubble.png",
-          "src": "./media/26_12_P04/04_render/diagrams/03_bubble.png"
+          "src": "./media/26_12_P04/04_render/diagrams/03_bubble.png?v=1796615332"
         },
         {
           "slot": "04_exploded",
           "label": "04 EXPLODED AXONOMETRIC · 분해 엑소노메트릭",
           "name": "04_exploded.png",
-          "src": "./media/26_12_P04/04_render/diagrams/04_exploded.png"
+          "src": "./media/26_12_P04/04_render/diagrams/04_exploded.png?v=1796615334"
         },
         {
           "slot": "05_iso",
           "label": "05 CIRCULATION & ENV. ISO · 동선·환경 아이소메트릭",
           "name": "05_iso.png",
-          "src": "./media/26_12_P04/04_render/diagrams/05_iso.png"
+          "src": "./media/26_12_P04/04_render/diagrams/05_iso.png?v=1796615336"
         }
       ]
     },
@@ -125,59 +125,59 @@
       "renders": [
         {
           "name": "diagram_01.png",
-          "src": "./media/26_12_P03/04_render/diagram_01.png"
+          "src": "./media/26_12_P03/04_render/diagram_01.png?v=1796615420"
         },
         {
           "name": "interior_view_01.png",
-          "src": "./media/26_12_P03/04_render/interior_view_01.png"
+          "src": "./media/26_12_P03/04_render/interior_view_01.png?v=1796615405"
         },
         {
           "name": "diagram_02.png",
-          "src": "./media/26_12_P03/04_render/diagram_02.png"
+          "src": "./media/26_12_P03/04_render/diagram_02.png?v=1796613101"
         },
         {
           "name": "hero_exterior_01.png",
-          "src": "./media/26_12_P03/04_render/hero_exterior_01.png"
+          "src": "./media/26_12_P03/04_render/hero_exterior_01.png?v=1796613040"
         },
         {
           "name": "03_bubble.png",
-          "src": "./media/26_12_P03/04_render/diagrams/26_12_P03_big_diagrams_5pack/03_bubble.png"
+          "src": "./media/26_12_P03/04_render/diagrams/26_12_P03_big_diagrams_5pack/03_bubble.png?v=1796602768"
         },
         {
           "name": "04_exploded.png",
-          "src": "./media/26_12_P03/04_render/diagrams/26_12_P03_big_diagrams_5pack/04_exploded.png"
+          "src": "./media/26_12_P03/04_render/diagrams/26_12_P03_big_diagrams_5pack/04_exploded.png?v=1796602768"
         }
       ],
       "drawings": [
         {
           "name": "master_plan_preview.png",
-          "src": "./media/26_12_P03/02_cad/master_plan_preview.png"
+          "src": "./media/26_12_P03/02_cad/master_plan_preview.png?v=1796615435"
         },
         {
           "name": "styled_elev_01.png",
-          "src": "./media/26_12_P03/02_cad/styled_elev_01.png"
+          "src": "./media/26_12_P03/02_cad/styled_elev_01.png?v=1796618226"
         },
         {
           "name": "styled_elev_02.png",
-          "src": "./media/26_12_P03/02_cad/styled_elev_02.png"
+          "src": "./media/26_12_P03/02_cad/styled_elev_02.png?v=1796618226"
         },
         {
           "name": "styled_plan_01.png",
-          "src": "./media/26_12_P03/02_cad/styled_plan_01.png"
+          "src": "./media/26_12_P03/02_cad/styled_plan_01.png?v=1796618226"
         },
         {
           "name": "styled_plan_02.png",
-          "src": "./media/26_12_P03/02_cad/styled_plan_02.png"
+          "src": "./media/26_12_P03/02_cad/styled_plan_02.png?v=1796618226"
         },
         {
           "name": "styled_plan_03.png",
-          "src": "./media/26_12_P03/02_cad/styled_plan_03.png"
+          "src": "./media/26_12_P03/02_cad/styled_plan_03.png?v=1796618226"
         }
       ],
       "diagramPack": []
     }
   ],
-  "updated_at": "2026-12-08T10:06:03",
+  "updated_at": "2026-12-08T13:14:46",
   "profile": {
     "name": "윤성준",
     "role": "Architectural Designer · BIM & AI Automation",
@@ -280,6 +280,21 @@
       }
     ],
     "award": [
+      {
+        "date": "2026.05",
+        "text": "한국사능력검정시험 (심화2급)",
+        "badge": "취득"
+      },
+      {
+        "date": "2026.10",
+        "text": "toeic speaking (IM2)",
+        "badge": "취득"
+      },
+      {
+        "date": "2026.09",
+        "text": "건축기사 (국가기술자격)",
+        "badge": "취득"
+      },
       {
         "date": "2022.09",
         "text": "건축설계 3 주택설계",

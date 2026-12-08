@@ -788,6 +788,49 @@
             <span>${escapeHtml(w.title)}</span>
           </div>
         </div>` : ''}
+
+        <!-- A4 SHEET 5: Lv.4 CONSTRUCTION DOCUMENTS (WINDOW SCHEDULE SVG + FINISH/THERMAL SPEC TABLE) -->
+        ${((w.practiceSheets && w.practiceSheets.length) || (w.practiceSummary && ((w.practiceSummary.windows && w.practiceSummary.windows.length) || (w.practiceSummary.rooms && w.practiceSummary.rooms.length)))) ? `
+        <div class="a4-sheet space-y-5">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <span class="text-xs font-semibold tracking-[0.18em] uppercase text-ink">CONSTRUCTION DOCUMENTS · WINDOW SCHEDULE &amp; FINISH SPEC</span>
+            <span class="text-[11px] text-amberArch font-semibold">LV.4 PRACTICE CD</span>
+          </div>
+          ${(w.practiceSheets && w.practiceSheets.length) ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${w.practiceSheets.map(ps => `
+              <figure class="border border-line bg-white overflow-hidden">
+                <img onerror="this.style.opacity='0.15'" src="${ps.src}" alt="${escapeHtml(ps.name)}" class="w-full object-contain max-h-[340px] cursor-zoom-in bg-white p-1" onclick="window.open('${ps.src}','_blank')" />
+                <figcaption class="px-3 py-1.5 text-[11px] text-muted border-t border-line bg-surface">${escapeHtml(ps.name)}</figcaption>
+              </figure>`).join('')}
+          </div>` : ''}
+          ${(w.practiceSummary && w.practiceSummary.windows && w.practiceSummary.windows.length) ? `
+          <div class="space-y-2">
+            <div class="text-[11px] font-semibold tracking-[0.14em] uppercase text-ink">WINDOW &amp; DOOR SCHEDULE SUMMARY (창호일람표 요약)</div>
+            <div class="overflow-x-auto border border-line">
+              <table class="w-full text-[11px] text-left border-collapse">
+                <thead class="bg-surface text-muted uppercase text-[10px] border-b border-line">
+                  <tr><th class="px-2.5 py-1.5">기호</th><th class="px-2.5 py-1.5">구분</th><th class="px-2.5 py-1.5">규격(mm)</th><th class="px-2.5 py-1.5">유리·프레임</th><th class="px-2.5 py-1.5 text-center">열관류율(U)</th><th class="px-2.5 py-1.5 text-center">수량</th></tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                  ${w.practiceSummary.windows.map(wd => `
+                    <tr>
+                      <td class="px-2.5 py-1.5 font-semibold text-ink">${escapeHtml(wd.mark)}</td>
+                      <td class="px-2.5 py-1.5 text-ink">${escapeHtml(wd.type)}</td>
+                      <td class="px-2.5 py-1.5 tabular text-muted">${wd.w}×${wd.h}</td>
+                      <td class="px-2.5 py-1.5 text-muted">${escapeHtml(wd.glass || wd.frame || '-')}</td>
+                      <td class="px-2.5 py-1.5 text-center tabular text-muted">${escapeHtml(String(wd.u_val || '-'))}</td>
+                      <td class="px-2.5 py-1.5 text-center tabular font-medium text-ink">${wd.qty}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>` : ''}
+          <div class="flex justify-between items-center pt-3 border-t border-line text-[10px] text-muted tracking-wider uppercase">
+            <span>${num}-05, CONSTRUCTION DOCUMENTS</span>
+            <span>${escapeHtml(w.title)}</span>
+          </div>
+        </div>` : ''}
       `;
       document.getElementById('detailModal').classList.remove('hidden');
     }

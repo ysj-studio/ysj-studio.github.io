@@ -177,7 +177,7 @@
       "diagramPack": []
     }
   ],
-  "updated_at": "2026-12-08T10:06:03",
+  "updated_at": "2026-12-08T13:14:46",
   "profile": {
     "name": "윤성준",
     "role": "Architectural Designer · BIM & AI Automation",
@@ -280,6 +280,21 @@
       }
     ],
     "award": [
+      {
+        "date": "2026.05",
+        "text": "한국사능력검정시험 (심화2급)",
+        "badge": "취득"
+      },
+      {
+        "date": "2026.10",
+        "text": "toeic speaking (IM2)",
+        "badge": "취득"
+      },
+      {
+        "date": "2026.09",
+        "text": "건축기사 (국가기술자격)",
+        "badge": "취득"
+      },
       {
         "date": "2022.09",
         "text": "건축설계 3 주택설계",

@@ -408,27 +408,31 @@ def run_github_sync(root_dir: Path, repo_url: str = "", commit_msg: str = "") ->
                 # Rewrite cover image if it uses /api/media?path=
                 img_u = str(w.get("image", ""))
                 if img_u.startswith("/api/media?path="):
-                    rel_p = unquote(img_u.split("path=", 1)[1])
+                    raw_q = img_u.split("path=", 1)[1].split("&", 1)[0]
+                    rel_p = unquote(raw_q)
                     abs_src = root_dir / "projects" / rel_p
                     if abs_src.exists() and abs_src.is_file():
                         dst_rel = Path(rel_p)
                         dst_abs = media_root / dst_rel
                         dst_abs.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(abs_src, dst_abs)
-                        w["image"] = "./media/" + str(dst_rel).replace("\\", "/")
+                        mtime_v = int(abs_src.stat().st_mtime)
+                        w["image"] = "./media/" + str(dst_rel).replace("\\", "/") + f"?v={mtime_v}"
                         copied_media += 1
-                for key in ("renders", "drawings", "diagramPack"):
+                for key in ("renders", "drawings", "diagramPack", "practiceSheets"):
                     for item in w.get(key, []):
                         src_url = str(item.get("src", ""))
                         if src_url.startswith("/api/media?path="):
-                            rel_p = unquote(src_url.split("path=", 1)[1])
+                            raw_q = src_url.split("path=", 1)[1].split("&", 1)[0]
+                            rel_p = unquote(raw_q)
                             abs_src = root_dir / "projects" / rel_p
                             if abs_src.exists() and abs_src.is_file():
                                 dst_rel = Path(rel_p)
                                 dst_abs = media_root / dst_rel
                                 dst_abs.parent.mkdir(parents=True, exist_ok=True)
                                 shutil.copy2(abs_src, dst_abs)
-                                item["src"] = "./media/" + str(dst_rel).replace("\\", "/")
+                                mtime_v = int(abs_src.stat().st_mtime)
+                                item["src"] = "./media/" + str(dst_rel).replace("\\", "/") + f"?v={mtime_v}"
                                 copied_media += 1
             live_json_txt = json.dumps(live_obj, ensure_ascii=False, indent=2)
             (docs_dir / "portfolio_live.json").write_text(live_json_txt, encoding="utf-8")
