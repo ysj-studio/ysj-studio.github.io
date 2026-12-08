@@ -1574,7 +1574,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <div class="brand">
     <div class="brand-dot"></div>
     <h1>YSJ STUDIO</h1>
-    <span>v10.0.2 · Pro Practice Suite</span>
+    <span>v11.0 · Pro Practice Suite</span>
   </div>
   <nav class="ws-tabs" aria-label="워크스페이스 전환">
     <button class="ws-tab" data-ws="plan" onclick="switchWorkspace('plan')">📐 기획 · 제안</button>
@@ -1928,7 +1928,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <div style="margin-bottom:10px;padding:9px 11px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;background:var(--surface);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
           <span style="font-size:11.5px;font-weight:700;color:var(--ink);">⚡ Pro BIM↔CAD 디테일 &amp; 최종 동기화 <span style="font-weight:500;color:var(--muted);">(2단 보호 XREF · 주변현황 3D · LOD300)</span></span>
-          <button class="mini" onclick="openPracticeModal()" title="실시설계 도면목록·재료마감표 엑셀, 특기시방서 초안, 세움터 3단계 체크리스트">🏛 실무 도서·세움터</button>
+          <button class="mini" onclick="openPracticeModal()" title="Lv.4 실시설계 4탭 엑셀(도면·마감·창호·구적), 창호일람표 SVG, 단열 U-Value 검토, 특기시방서 및 타공종 협의 체크리스트">🏛 실무 도서 · Lv.4</button>
           <button class="mini primary" onclick="openCad3dModal()" title="DWG/DXF/PDF/이미지를 올려 Rhino·SketchUp·Revit 3D로 자동 변환">📐 도면→3D 빠른 모델링</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
@@ -3949,7 +3949,7 @@ function skipJarvisBoot() {
 })();
 
 let practiceStages = null;
-let curPracStage = 'permit';
+let curPracStage = 'cd_crosscheck';
 async function openPracticeModal() {
   const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
   if (!p) { alert('먼저 좌측에서 프로젝트를 선택해 주세요.'); return; }
@@ -3997,6 +3997,27 @@ async function runPracticeExcel() {
   if (res && res.ok) {
     document.getElementById('practiceStatus').textContent = '✓ 생성 완료: ' + res.path;
     showToast('✓ 도면목록표·재료마감표 엑셀 생성 완료!', 'ok');
+  }
+}
+async function runPracticeWindowSvg() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  document.getElementById('practiceStatus').textContent = '⏳ 창호일람표(A-501) 벡터 SVG 도면 생성 중...';
+  const res = await api('/api/studio/practice-window-svg', { project_path: p.path });
+  if (res && res.ok) {
+    document.getElementById('practiceStatus').textContent = '✓ 창호일람표 SVG 생성 완료: ' + res.path;
+    showToast('✓ 창호일람표(A-501) SVG 생성 완료!', 'ok');
+  }
+}
+async function runPracticeThermal() {
+  const p = projects.find(x => x.id === activeId) || (projects && projects[0]);
+  if (!p) return;
+  const region = (document.getElementById('pracThermalRegion') || {}).value || '중부2';
+  document.getElementById('practiceStatus').textContent = `⏳ 단열·열관류율(${region}) 에너지 사전검토 엑셀 생성 중...`;
+  const res = await api('/api/studio/practice-thermal', { project_path: p.path, region });
+  if (res && res.ok) {
+    document.getElementById('practiceStatus').textContent = '✓ 단열·열관류율 검토표 생성 완료: ' + res.path;
+    showToast(`✓ 단열·열관류율(${region}) 엑셀 생성 완료!`, 'ok');
   }
 }
 async function runPracticeSpec() {
@@ -4171,21 +4192,30 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 <div class="modal-bg" id="practiceModal" onclick="if(event.target===this)closePracticeModal()">
-  <div class="modal-box" style="max-width:740px;max-height:88vh;display:flex;flex-direction:column;">
+  <div class="modal-box" style="max-width:820px;max-height:88vh;display:flex;flex-direction:column;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-      <strong style="font-size:14px;">🏛 건축사사무소 실무 도서 · 세움터 행정 3단계 (v10.0)</strong>
-      <div style="display:flex;gap:6px;">
-        <button class="mini primary" onclick="runPracticeExcel()">📊 도면목록·마감표 엑셀</button>
-        <button class="mini primary" onclick="runPracticeSpec()">📝 특기시방서 초안</button>
+      <strong style="font-size:14px;">🏛 건축사사무소 실시설계 실무 도서 엔진 (Lv.4 · v11.0)</strong>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="mini primary" onclick="runPracticeExcel()">📊 4탭 통합엑셀(도면·마감·창호·구적)</button>
+        <button class="mini primary" onclick="runPracticeWindowSvg()">🪟 창호일람표 SVG</button>
+        <select id="pracThermalRegion" style="padding:4px 6px;font-size:11px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);">
+          <option value="중부2" selected>중부2(충북·충남·서울)</option>
+          <option value="중부1">중부1(강원·경기북)</option>
+          <option value="남부">남부(부산·대구·광주)</option>
+          <option value="제주">제주</option>
+        </select>
+        <button class="mini primary" onclick="runPracticeThermal()">🌡 단열·U값 엑셀</button>
+        <button class="mini" onclick="runPracticeSpec()">📝 특기시방·개요서</button>
         <button class="mini" onclick="openSubFolder('05_output/practice')">📂 폴더 열기</button>
         <button class="mini" onclick="closePracticeModal()">닫기</button>
       </div>
     </div>
-    <div id="practiceStatus" style="font-size:11.5px;color:var(--accent);margin-bottom:8px;font-weight:600;">국토부 [별표 2] 실시설계 도서 기준 &amp; 세움터 건축허가·착공·사용승인 필수 서류 관리</div>
-    <div style="display:flex;gap:6px;margin-bottom:8px;">
-      <button class="mini primary prac-tab" data-st="permit" onclick="switchPracticeStage('permit')">1. 건축허가·신고</button>
-      <button class="mini prac-tab" data-st="start" onclick="switchPracticeStage('start')">2. 착공신고</button>
-      <button class="mini prac-tab" data-st="approval" onclick="switchPracticeStage('approval')">3. 사용승인(준공)</button>
+    <div id="practiceStatus" style="font-size:11.5px;color:var(--accent);margin-bottom:8px;font-weight:600;">실시설계 도서 정합성 · 구조/기계/전기(MEP) 협의 · 단열·창호·구적표 자동 산출 (세움터 로그인 불필요)</div>
+    <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center;">
+      <button class="mini primary prac-tab" data-st="cd_crosscheck" onclick="switchPracticeStage('cd_crosscheck')">1. 도서 정합성</button>
+      <button class="mini prac-tab" data-st="mep_struct" onclick="switchPracticeStage('mep_struct')">2. 구조·MEP 협의</button>
+      <button class="mini prac-tab" data-st="code_bf_energy" onclick="switchPracticeStage('code_bf_energy')">3. 법규·BF·단열</button>
+      <button class="mini prac-tab" data-st="permit_ref" onclick="switchPracticeStage('permit_ref')">4. (참고) 인허가</button>
       <span id="pracPctBadge" style="margin-left:auto;font-size:11.5px;font-weight:700;color:var(--ink);">진행률: 0%</span>
     </div>
     <div id="practiceCheckBody" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);"></div>
@@ -4470,6 +4500,16 @@ class StudioHandler(BaseHTTPRequestHandler):
         if p == "/api/studio/practice-spec":
             pdir = Path(data.get("project_path", ""))
             self._send_json(pro_prac.generate_spec_draft(pdir) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/practice-window-svg":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(pro_prac.generate_window_door_svg(pdir) if pdir.exists() else {"ok": False})
+            return
+
+        if p == "/api/studio/practice-thermal":
+            pdir = Path(data.get("project_path", ""))
+            self._send_json(pro_prac.generate_thermal_energy_excel(pdir, data.get("region", "중부2")) if pdir.exists() else {"ok": False})
             return
 
         if p == "/api/studio/plan-inspect":
