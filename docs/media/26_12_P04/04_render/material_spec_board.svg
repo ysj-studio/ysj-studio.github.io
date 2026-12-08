@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420">
+  <rect width="920" height="420" fill="#FAFAFB"/>
+  <rect x="28" y="24" width="4" height="40" fill="#E08A3C"/>
+  <text x="42" y="42" font-family="sans-serif" font-size="15" font-weight="800" fill="#18181B">MATERIAL &amp; SPEC BOARD · 소로지구 경로당 모델링 및 조감도, 투시도</text>
+  <text x="42" y="62" font-family="sans-serif" font-size="11" fill="#71717A">화이트 스타코 + 초박형 블랙 커튼월 + 알루미늄 루버 (D5 Render PBR &amp; 공사비 단가 연동)</text>
+  
+  <g transform="translate(28, 94)">
+    <rect x="0" y="0" width="205" height="280" rx="6" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="0" y="0" width="205" height="138" rx="6" fill="#F4F4F2"/>
+    <rect x="12" y="12" width="58" height="20" rx="3" fill="rgba(24,24,27,0.78)"/>
+    <text x="41" y="25" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#FFFFFF">EXT-01</text>
+    <text x="14" y="164" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#18181B">초미립 화이트 스타코 플렉스</text>
+    <text x="14" y="186" font-family="sans-serif" font-size="9.5" fill="#71717A">HEX: #F4F4F2</text>
+    <text x="14" y="206" font-family="sans-serif" font-size="9.5" fill="#52525B">D5: Roughness 0.80 · Clean White</text>
+    <line x1="14" y1="226" x2="191" y2="226" stroke="#E4E4E7"/>
+    <text x="14" y="246" font-family="sans-serif" font-size="9" fill="#71717A">추정 시공 단가 (참고)</text>
+    <text x="14" y="264" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#E08A3C">95,000원/㎡</text>
+  </g>
+  <g transform="translate(249, 94)">
+    <rect x="0" y="0" width="205" height="280" rx="6" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="0" y="0" width="205" height="138" rx="6" fill="#DCE8EE"/>
+    <rect x="12" y="12" width="58" height="20" rx="3" fill="rgba(24,24,27,0.78)"/>
+    <text x="41" y="25" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#FFFFFF">EXT-02</text>
+    <text x="14" y="164" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#18181B">초박형 알루미늄 커튼월</text>
+    <text x="14" y="186" font-family="sans-serif" font-size="9.5" fill="#71717A">HEX: #DCE8EE</text>
+    <text x="14" y="206" font-family="sans-serif" font-size="9.5" fill="#52525B">D5: Specular 0.90 · Clear</text>
+    <line x1="14" y1="226" x2="191" y2="226" stroke="#E4E4E7"/>
+    <text x="14" y="246" font-family="sans-serif" font-size="9" fill="#71717A">추정 시공 단가 (참고)</text>
+    <text x="14" y="264" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#E08A3C">340,000원/㎡</text>
+  </g>
+  <g transform="translate(470, 94)">
+    <rect x="0" y="0" width="205" height="280" rx="6" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="0" y="0" width="205" height="138" rx="6" fill="#E2E4E8"/>
+    <rect x="12" y="12" width="58" height="20" rx="3" fill="rgba(24,24,27,0.78)"/>
+    <text x="41" y="25" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#FFFFFF">EXT-03</text>
+    <text x="14" y="164" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#18181B">화이트 펀칭 메탈 패널</text>
+    <text x="14" y="186" font-family="sans-serif" font-size="9.5" fill="#71717A">HEX: #E2E4E8</text>
+    <text x="14" y="206" font-family="sans-serif" font-size="9.5" fill="#52525B">D5: Metallic 0.55 · Perforated</text>
+    <line x1="14" y1="226" x2="191" y2="226" stroke="#E4E4E7"/>
+    <text x="14" y="246" font-family="sans-serif" font-size="9" fill="#71717A">추정 시공 단가 (참고)</text>
+    <text x="14" y="264" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#E08A3C">225,000원/㎡</text>
+  </g>
+  <g transform="translate(691, 94)">
+    <rect x="0" y="0" width="205" height="280" rx="6" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="0" y="0" width="205" height="138" rx="6" fill="#D5D7DB"/>
+    <rect x="12" y="12" width="58" height="20" rx="3" fill="rgba(24,24,27,0.78)"/>
+    <text x="41" y="25" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#FFFFFF">INT-01</text>
+    <text x="14" y="164" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#18181B">라이트 그레이 에폭시 테라조</text>
+    <text x="14" y="186" font-family="sans-serif" font-size="9.5" fill="#71717A">HEX: #D5D7DB</text>
+    <text x="14" y="206" font-family="sans-serif" font-size="9.5" fill="#52525B">D5: Roughness 0.28 · Gloss</text>
+    <line x1="14" y1="226" x2="191" y2="226" stroke="#E4E4E7"/>
+    <text x="14" y="246" font-family="sans-serif" font-size="9" fill="#71717A">추정 시공 단가 (참고)</text>
+    <text x="14" y="264" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#E08A3C">145,000원/㎡</text>
+  </g>
+  <text x="28" y="400" font-family="sans-serif" font-size="9.5" fill="#71717A">YSJ STUDIO v9.0 · 04_render/material_spec_board.svg</text>
+</svg>

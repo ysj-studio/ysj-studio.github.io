@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" style="font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#F8FAFC;">
+  <rect x="20" y="20" width="1560" height="1040" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+  <rect x="20" y="20" width="1560" height="80" fill="#0F172A"/>
+  <text x="50" y="58" font-size="24" font-weight="700" fill="#FFFFFF">창호일람표 (WINDOW &amp; DOOR SCHEDULE) — 소로지구 경로당 모델링 및 조감도, 투시도</text>
+  <text x="50" y="84" font-size="13" fill="#CBD5E1">대지위치: 충청북도 청주시 흥덕구 옥산면 소로리 155 외1필지  |  도면번호: A-501  |  축척: 1:50 (SCHEMATIC)  |  YSJ STUDIO Lv.4 CD ENGINE</text>
+  <text x="1550" y="68" font-size="15" font-weight="700" fill="#FDBA74" text-anchor="end">A-501</text>
+  
+        <g>
+          <rect x="50" y="125" width="490" height="420" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="50" y="125" width="490" height="34" fill="#1E293B"/>
+          <text x="64" y="147" font-size="14" font-weight="700" fill="#FFFFFF">SD-1  ·  외부 방화단열도어</text>
+          <text x="526" y="147" font-size="12" font-weight="700" fill="#FDBA74" text-anchor="end">수량 1 EA</text>
+
+          <!-- Scaled Elevation Drawing -->
+          <rect x="250.7" y="185.0" width="88.6" height="155.0" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="255.7" y="190.0" width="78.6" height="145.0" fill="none" stroke="#475569" stroke-width="1"/>
+          <polyline points="250.7,185.0 339.3,262.5 250.7,340.0" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,4"/><circle cx="327.3" cy="265.6" r="3.5" fill="#1E293B"/>
+
+          <!-- Width Dimension -->
+          <line x1="250.7" y1="173.0" x2="339.3" y2="173.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="295.0" y="169.0" font-size="11" font-weight="700" fill="#0F172A" text-anchor="middle">W = 1,200 mm</text>
+          <!-- Height Dimension -->
+          <line x1="353.3" y1="185.0" x2="353.3" y2="340.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="359.3" y="266.5" font-size="11" font-weight="700" fill="#0F172A">H=2,100</text>
+
+          <!-- Spec Table -->
+          <line x1="64" y1="380" x2="526" y2="380" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="66" y="403" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">규격 / 하단고:</tspan> 1,200 × 2,100 mm (Sill 0mm)</text>
+          <text x="66" y="427" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">프레임 사양:</tspan> 단열 알루미늄 바 (분체도장)</text>
+          <text x="66" y="451" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">유리 사양:</tspan> 24T 로이복층유리 (강화)</text>
+          <text x="66" y="475" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">철물 / 부속:</tspan> 디지털도어락·도어클로저·스톱퍼</text>
+          <text x="66" y="499" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">열관류율(U):</tspan> 1.35 W/㎡·K</text>
+          <text x="66" y="523" font-size="11.5" fill="#B45309"><tspan font-weight="700">특기:</tspan> 주출입구 무장애(유효폭 1,000+)</text>
+        </g>
+        <g>
+          <rect x="555" y="125" width="490" height="420" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="555" y="125" width="490" height="34" fill="#1E293B"/>
+          <text x="569" y="147" font-size="14" font-weight="700" fill="#FFFFFF">SD-2  ·  외부 단열보조도어</text>
+          <text x="1031" y="147" font-size="12" font-weight="700" fill="#FDBA74" text-anchor="end">수량 1 EA</text>
+
+          <!-- Scaled Elevation Drawing -->
+          <rect x="764.9" y="185.0" width="70.1" height="155.0" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="769.9" y="190.0" width="60.1" height="145.0" fill="none" stroke="#475569" stroke-width="1"/>
+          <polyline points="764.9,185.0 835.1,262.5 764.9,340.0" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,4"/><circle cx="823.1" cy="265.6" r="3.5" fill="#1E293B"/>
+
+          <!-- Width Dimension -->
+          <line x1="764.9" y1="173.0" x2="835.1" y2="173.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="800.0" y="169.0" font-size="11" font-weight="700" fill="#0F172A" text-anchor="middle">W = 950 mm</text>
+          <!-- Height Dimension -->
+          <line x1="849.1" y1="185.0" x2="849.1" y2="340.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="855.1" y="266.5" font-size="11" font-weight="700" fill="#0F172A">H=2,100</text>
+
+          <!-- Spec Table -->
+          <line x1="569" y1="380" x2="1031" y2="380" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="571" y="403" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">규격 / 하단고:</tspan> 950 × 2,100 mm (Sill 0mm)</text>
+          <text x="571" y="427" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">프레임 사양:</tspan> 갈바륨 방화문(갑종 60분+)</text>
+          <text x="571" y="451" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">유리 사양:</tspan> 미적용 (단열코어)</text>
+          <text x="571" y="475" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">철물 / 부속:</tspan> 레버형 모티스락·도어클로저</text>
+          <text x="571" y="499" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">열관류율(U):</tspan> 1.45 W/㎡·K</text>
+          <text x="571" y="523" font-size="11.5" fill="#B45309"><tspan font-weight="700">특기:</tspan> 주방/후면 출입구</text>
+        </g>
+        <g>
+          <rect x="1060" y="125" width="490" height="420" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="1060" y="125" width="490" height="34" fill="#1E293B"/>
+          <text x="1074" y="147" font-size="14" font-weight="700" fill="#FFFFFF">WD-1  ·  실내 목재/ABS도어</text>
+          <text x="1536" y="147" font-size="12" font-weight="700" fill="#FDBA74" text-anchor="end">수량 4 EA</text>
+
+          <!-- Scaled Elevation Drawing -->
+          <rect x="1271.8" y="185.0" width="66.4" height="155.0" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="1276.8" y="190.0" width="56.4" height="145.0" fill="none" stroke="#475569" stroke-width="1"/>
+          <polyline points="1271.8,185.0 1338.2,262.5 1271.8,340.0" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,4"/><circle cx="1326.2" cy="265.6" r="3.5" fill="#1E293B"/>
+
+          <!-- Width Dimension -->
+          <line x1="1271.8" y1="173.0" x2="1338.2" y2="173.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="1305.0" y="169.0" font-size="11" font-weight="700" fill="#0F172A" text-anchor="middle">W = 900 mm</text>
+          <!-- Height Dimension -->
+          <line x1="1352.2" y1="185.0" x2="1352.2" y2="340.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="1358.2" y="266.5" font-size="11" font-weight="700" fill="#0F172A">H=2,100</text>
+
+          <!-- Spec Table -->
+          <line x1="1074" y1="380" x2="1536" y2="380" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="1076" y="403" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">규격 / 하단고:</tspan> 900 × 2,100 mm (Sill 0mm)</text>
+          <text x="1076" y="427" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">프레임 사양:</tspan> 발포문틀 (인테리어 필름)</text>
+          <text x="1076" y="451" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">유리 사양:</tspan> 미적용</text>
+          <text x="1076" y="475" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">철물 / 부속:</tspan> 실린더 레버락·경첩 3EA</text>
+          <text x="1076" y="499" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">열관류율(U):</tspan> - W/㎡·K</text>
+          <text x="1076" y="523" font-size="11.5" fill="#B45309"><tspan font-weight="700">특기:</tspan> 휴게실·사무실·창고</text>
+        </g>
+        <g>
+          <rect x="50" y="565" width="490" height="420" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="50" y="565" width="490" height="34" fill="#1E293B"/>
+          <text x="64" y="587" font-size="14" font-weight="700" fill="#FFFFFF">AL-1  ·  장애인화장실 미닫이</text>
+          <text x="526" y="587" font-size="12" font-weight="700" fill="#FDBA74" text-anchor="end">수량 2 EA</text>
+
+          <!-- Scaled Elevation Drawing -->
+          <rect x="258.1" y="625.0" width="73.8" height="155.0" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="263.1" y="630.0" width="63.8" height="145.0" fill="none" stroke="#475569" stroke-width="1"/>
+          <line x1="276.5" y1="702.5" x2="313.5" y2="702.5" stroke="#E08A3C" stroke-width="2"/><polygon points="313.5,702.5 306.1,696.3 306.1,708.7" fill="#E08A3C"/>
+
+          <!-- Width Dimension -->
+          <line x1="258.1" y1="613.0" x2="331.9" y2="613.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="295.0" y="609.0" font-size="11" font-weight="700" fill="#0F172A" text-anchor="middle">W = 1,000 mm</text>
+          <!-- Height Dimension -->
+          <line x1="345.9" y1="625.0" x2="345.9" y2="780.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="351.9" y="706.5" font-size="11" font-weight="700" fill="#0F172A">H=2,100</text>
+
+          <!-- Spec Table -->
+          <line x1="64" y1="820" x2="526" y2="820" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="66" y="843" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">규격 / 하단고:</tspan> 1,000 × 2,100 mm (Sill 0mm)</text>
+          <text x="66" y="867" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">프레임 사양:</tspan> 알루미늄 슬라이딩 프레임</text>
+          <text x="66" y="891" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">유리 사양:</tspan> 상부 채광창(불투명)</text>
+          <text x="66" y="915" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">철물 / 부속:</tspan> BF 대형손잡이·잠금표시기</text>
+          <text x="66" y="939" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">열관류율(U):</tspan> - W/㎡·K</text>
+          <text x="66" y="963" font-size="11.5" fill="#B45309"><tspan font-weight="700">특기:</tspan> 유효폭 900mm+ 확보</text>
+        </g>
+        <g>
+          <rect x="555" y="565" width="490" height="420" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="555" y="565" width="490" height="34" fill="#1E293B"/>
+          <text x="569" y="587" font-size="14" font-weight="700" fill="#FFFFFF">AW-1  ·  전면 단열 시스템창</text>
+          <text x="1031" y="587" font-size="12" font-weight="700" fill="#FDBA74" text-anchor="end">수량 4 EA</text>
+
+          <!-- Scaled Elevation Drawing -->
+          <rect x="696.7" y="625.0" width="206.7" height="155.0" fill="#EFF6FF" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="701.7" y="630.0" width="196.7" height="145.0" fill="none" stroke="#475569" stroke-width="1"/>
+          <line x1="800.0" y1="625.0" x2="800.0" y2="780.0" stroke="#1E293B" stroke-width="2"/><line x1="706.7" y1="639.0" x2="724.7" y2="657.0" stroke="#94A3B8" stroke-width="1"/><line x1="810.0" y1="639.0" x2="828.0" y2="657.0" stroke="#94A3B8" stroke-width="1"/>
+
+          <!-- Width Dimension -->
+          <line x1="696.7" y1="613.0" x2="903.3" y2="613.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="800.0" y="609.0" font-size="11" font-weight="700" fill="#0F172A" text-anchor="middle">W = 2,400 mm</text>
+          <!-- Height Dimension -->
+          <line x1="917.3" y1="625.0" x2="917.3" y2="780.0" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="923.3" y="706.5" font-size="11" font-weight="700" fill="#0F172A">H=1,800</text>
+
+          <!-- Spec Table -->
+          <line x1="569" y1="820" x2="1031" y2="820" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="571" y="843" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">규격 / 하단고:</tspan> 2,400 × 1,800 mm (Sill 600mm)</text>
+          <text x="571" y="867" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">프레임 사양:</tspan> 알루미늄 단열바(아존/폴리아미드)</text>
+          <text x="571" y="891" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">유리 사양:</tspan> 24T 로이복층유리(아르곤)</text>
+          <text x="571" y="915" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">철물 / 부속:</tspan> 크레센트·방충망·안전스토퍼</text>
+          <text x="571" y="939" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">열관류율(U):</tspan> 1.38 W/㎡·K</text>
+          <text x="571" y="963" font-size="11.5" fill="#B45309"><tspan font-weight="700">특기:</tspan> 에너지효율 1~2등급 · 기밀 1등급</text>
+        </g>
+        <g>
+          <rect x="1060" y="565" width="490" height="420" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="1060" y="565" width="490" height="34" fill="#1E293B"/>
+          <text x="1074" y="587" font-size="14" font-weight="700" fill="#FFFFFF">AW-2  ·  고측창 / 환기창</text>
+          <text x="1536" y="587" font-size="12" font-weight="700" fill="#FDBA74" text-anchor="end">수량 3 EA</text>
+
+          <!-- Scaled Elevation Drawing -->
+          <rect x="1195.0" y="636.5" width="220.0" height="132.0" fill="#EFF6FF" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="1200.0" y="641.5" width="210.0" height="122.0" fill="none" stroke="#475569" stroke-width="1"/>
+          <line x1="1305.0" y1="636.5" x2="1305.0" y2="768.5" stroke="#1E293B" stroke-width="2"/><line x1="1205.0" y1="650.5" x2="1223.0" y2="668.5" stroke="#94A3B8" stroke-width="1"/><line x1="1315.0" y1="650.5" x2="1333.0" y2="668.5" stroke="#94A3B8" stroke-width="1"/>
+
+          <!-- Width Dimension -->
+          <line x1="1195.0" y1="624.5" x2="1415.0" y2="624.5" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="1305.0" y="620.5" font-size="11" font-weight="700" fill="#0F172A" text-anchor="middle">W = 1,500 mm</text>
+          <!-- Height Dimension -->
+          <line x1="1429.0" y1="636.5" x2="1429.0" y2="768.5" stroke="#E08A3C" stroke-width="1.2"/>
+          <text x="1435.0" y="706.5" font-size="11" font-weight="700" fill="#0F172A">H=900</text>
+
+          <!-- Spec Table -->
+          <line x1="1074" y1="820" x2="1536" y2="820" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="1076" y="843" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">규격 / 하단고:</tspan> 1,500 × 900 mm (Sill 1500mm)</text>
+          <text x="1076" y="867" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">프레임 사양:</tspan> 알루미늄 단열바(프로젝트/미서기)</text>
+          <text x="1076" y="891" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">유리 사양:</tspan> 24T 로이복층유리(아르곤)</text>
+          <text x="1076" y="915" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">철물 / 부속:</tspan> 캠핸들·방충망</text>
+          <text x="1076" y="939" font-size="11.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">열관류율(U):</tspan> 1.42 W/㎡·K</text>
+          <text x="1076" y="963" font-size="11.5" fill="#B45309"><tspan font-weight="700">특기:</tspan> 주방·화장실 자연환기</text>
+        </g>
+  <text x="50" y="1046" font-size="11" fill="#64748B">※ 모든 외부 창호는 기밀성 1등급 및 지역별 열관류율 기준 충족 제품 적용, 시공 전 현장 실측 후 제작도(Shop Drawing) 승인 필수.</text>
+</svg>
